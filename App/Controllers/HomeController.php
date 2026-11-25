@@ -5,6 +5,7 @@ namespace App\Controllers;
 use Framework\Core\BaseController;
 use Framework\Http\Request;
 use Framework\Http\Responses\Response;
+use App\Models\Post;
 
 /**
  * Class HomeController
@@ -39,7 +40,11 @@ class HomeController extends BaseController
      */
     public function index(Request $request): Response
     {
-        return $this->html();
+        $posts = Post::getAll();
+
+        return $this->html([
+            'posts' => $posts,
+        ]);
     }
 
     /**

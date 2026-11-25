@@ -2,125 +2,124 @@
 
 /** @var \Framework\Support\LinkGenerator $link */
 /** @var \App\Models\Post $post */
-/** @var array $comments*/
+/** @var \App\Models\Comment[] $comments */
 
+$categoryLabel = match ($post->getCategoryId()) {
+    1 => '🚗 ODVOZ',
+    2 => '🎉 EVENTY',
+    3 => '📦 POŽIČOVŇA',
+    default => '📌 PRÍSPEVOK',
+};
+$dateTimestamp = strtotime($post->getDatePlanned()) ?: 0;
+$capacityValue = (int) ($post->getCapacity() ?? 0);
 ?>
 
 <div class="post-detail-wrapper">
     <article class="post-detail-card">
-        
-        <!-- Horná lišta s kategóriou a akciami -->
-        <header class="post-detail-header">
-            <?php
-                $categoryName = match ($post->getCategoryId()) {
-                    1 => '🚗 ODVOZ',
-                    2 => '🎉 EVENTY',
-                    3 => '📦 POŽIČOVŇA',
-                };
-                ?>
-            <span class="category-badge"><?= $categoryName ?></span>
+        <div class="post-detail-header">
+            <span class="category-badge"><?= $categoryLabel ?></span>
             <div class="post-detail-actions">
                 <details class="post-menu-details">
-                    <summary class="icon-button menu-trigger">⋮</summary>
+                    <summary class="icon-button">⋮</summary>
                     <div class="post-dropdown-menu">
                         <a href="<?= $link->url('post.edit', ['id' => $post->getId()]) ?>"
-                            class="post-dropdown-item">Upraviť</a>
+                           class="post-dropdown-item">Upraviť</a>
                         <form method="post" action="<?= $link->url('post.delete') ?>">
                             <input type="hidden" name="id" value="<?= $post->getId() ?>">
-                            <button type="submit" class="post-dropdown-item text-danger">
+                            <button type="submit" class="post-dropdown-item text-danger"
+                                    onclick="return confirm('Naozaj chceš vymazať tento príspevok?');">
                                 Zmazať
                             </button>
                         </form>
                     </div>
                 </details>
             </div>
-        </header>
-
-        <!-- Obrázok príspevku -->
-        <div class="post-detail-image-container">
-            <img src="<?= htmlspecialchars($post->getPhotoPath() ?: 'images/placeholder1.jpg') ?>"
-                alt="Post Image" class="post-detail-image">
         </div>
 
-        <!-- Hlavné informácie o príspevku -->
+        <div class="post-detail-image-container">
+            <img src="<?= htmlspecialchars($post->getPhotoPath() ?: 'images/placeholder1.jpg') ?>"
+                 alt="Placeholder Image" class="post-detail-image" />
+        </div>
+
         <div class="post-detail-content">
-            <h1 class="post-detail-title"><?= htmlspecialchars($post->getTitle()) ?></h1>
-            <p class="post-detail-description">
-                <?= htmlspecialchars($post->getDescription()) ?>
-            </p>
+            <h2 class="post-detail-title"><?= htmlspecialchars($post->getTitle()) ?></h2>
+
+            <?php if ($post->getDescription() !== '') : ?>
+                <p class="post-detail-description"><?= nl2br(htmlspecialchars($post->getDescription())) ?></p>
+            <?php endif; ?>
 
             <div class="post-detail-meta">
-                <span>📅 <?= htmlspecialchars(date('d M Y', strtotime($post->getDatePlanned()))) ?></span>
-                <span>🕒 <?= htmlspecialchars(date('H:i', strtotime($post->getDatePlanned()))) ?></span>
+                <?php if ($dateTimestamp) : ?>
+                    <span>📅 <?= htmlspecialchars(date('d M Y', $dateTimestamp)) ?></span>
+                    <?php
+                    $time = date('H:i', $dateTimestamp);
+                    if ($time !== '00:00') :
+                        ?>
+                        <span>🕒 <?= htmlspecialchars($time) ?></span>
+                    <?php endif; ?>
+                <?php endif; ?>
             </div>
 
             <div class="post-detail-tags">
                 <span class="info-tag">📍 <?= htmlspecialchars($post->getLocation()) ?></span>
-                <span class="info-tag"><?= htmlspecialchars($post->getCapacity()) ?> seats left</span>
+                <?php if ($capacityValue > 0) : ?>
+                    <span class="info-tag"><?= $capacityValue ?> miest</span>
+                <?php endif; ?>
             </div>
         </div>
 
-        <!-- Päta karty (autor a cena) -->
         <div class="post-detail-footer">
             <div class="author-box">
-                <div class="author-avatar">KP</div>
-                <span class="author-details">Karolína P. • FRI</span>
+                <div class="author-avatar">SB</div>
+                <!-- // TODO: Doplniť meno a fakultu používateľa po vytvorení tabuľky používateľov -->
+                <span class="author-details">User #<?= (int) $post->getUserId() ?></span>
             </div>
-            <div class="price-badge"><?= $post->getPrice() !== null ? htmlspecialchars($post->getPrice()) : '-' ?> €</div>
+            <div class="price-badge">
+                <?= $post->getPrice() !== null ? htmlspecialchars((string) $post->getPrice()) . ' €' : '-' ?>
+            </div>
         </div>
 
-        <!-- Sekcia komentárov -->
         <section class="comments-section">
-            
-            <h2 class="comments-heading">Comments (<?= $comments !== null ? count($comments) : 0 ?>)</h2>
+            <h3 class="comments-heading">Comments (<?= count($comments) ?>)</h3>
 
             <div class="comments-list">
-                <?php if (count($comments) === 0) : ?>
-                    <p class="no-comments">No comments yet. Be the first to comment!</p>
-                <?php else : ?>
+                <?php if (!empty($comments)) : ?>
                     <?php foreach ($comments as $comment) : ?>
                         <div class="comment-body">
-                            <!-- Hidden checkbox placed at the top level of comment-body -->
-                            <input type="checkbox" id="edit-toggle-<?= $comment->getId() ?>" class="edit-toggle-checkbox">
-
                             <div class="comment-header">
-                                <div class="comment-author-avatar">KP</div>
-                                <span class="comment-author">Karolína P.</span>
+                                <div class="comment-author-avatar">U<?= (int) $comment->getUserId() ?></div>
+                                <!-- // TODO: Nahradiť menom používateľa po vytvorení tabuľky používateľov -->
+                                <span class="comment-author">User #<?= (int) $comment->getUserId() ?></span>
+
                                 <div class="comment-actions">
                                     <details class="comment-menu-details">
-                                        <summary class="icon-button comment-menu-trigger">⋮</summary>
+                                        <summary class="icon-button">⋮</summary>
                                         <div class="comment-dropdown-menu">
-                                            <!-- Label acts as the Edit button and toggles the checkbox above -->
-                                            <label for="edit-toggle-<?= $comment->getId() ?>" class="comment-dropdown-item">Edit</label>
-                                            
-                                            <form method="post" action="<?= $link->url('post.deleteComment', ['id' => $comment->getId()]) ?>" onsubmit="return confirm('Are you sure you want to delete this comment?');">
+                                            <a href="<?= $link->url('post.editComment', ['id' => $comment->getId()]) ?>"
+                                               class="comment-dropdown-item">Upraviť</a>
+                                            <form method="post" action="<?= $link->url('post.deleteComment') ?>" class="comment-delete-form">
                                                 <input type="hidden" name="id" value="<?= $comment->getId() ?>">
-                                                <button type="submit" class="comment-dropdown-item text-danger">Delete</button>
+                                                <button type="submit" class="comment-dropdown-item text-danger"
+                                                        onclick="return confirm('Naozaj chceš vymazať tento komentár?');">
+                                                    Zmazať
+                                                </button>
                                             </form>
                                         </div>
                                     </details>
                                 </div>
                             </div>
 
-                            <!-- Normal Comment Text -->
-                            <p class="comment-text"><?= htmlspecialchars($comment->getContent()) ?></p>
-
-                            <!-- Hidden Edit Form -->
-                            <form method="post" action="<?= $link->url('post.editComment', ['id' => $comment->getId()]) ?>" class="comment-edit-form">
-                                <input type="hidden" name="id" value="<?= $comment->getId() ?>">
-                                <textarea name="content" required><?= htmlspecialchars($comment->getContent()) ?></textarea>
-                                <div class="edit-form-actions">
-                                    <button type="submit" class="btn-save">Save</button>
-                                    <label for="edit-toggle-<?= $comment->getId() ?>" class="btn-cancel">Cancel</label>
-                                </div>
-                            </form>
+                            <p class="comment-text"><?= nl2br(htmlspecialchars($comment->getContent())) ?></p>
                         </div>
                     <?php endforeach; ?>
+                <?php else : ?>
+                    <p class="no-comments">Zatiaľ žiadne komentáre.</p>
                 <?php endif; ?>
             </div>
-            <!-- Formulár na pridanie komentára -->
-            <form method="post" action="<?= $link->url('post.comment', ['id' => $post->getId()]) ?>" class="comment-form">
-                <input type="text" name="content" class="comment-input" placeholder="Write a comment..." required>
+
+            <form method="post" action="<?= $link->url('post.comment') ?>" class="comment-form">
+                <input type="hidden" name="id" value="<?= $post->getId() ?>">
+                <input type="text" name="content" class="comment-input" placeholder="Write a comment..." required />
                 <button type="submit" class="comment-submit-button">Post</button>
             </form>
         </section>
