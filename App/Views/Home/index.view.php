@@ -95,7 +95,7 @@
                         $dateTimestamp = strtotime($post->getDatePlanned()) ?: 0;
                         $dateOnly = $dateTimestamp ? date('Y-m-d', $dateTimestamp) : '';
                         $capacityValue = (int) ($post->getCapacity() ?? 0);
-                        ?>
+    ?>
                         <div
                             class="post"
                             data-category="<?= (int) $post->getCategoryId() ?>"
