@@ -12,14 +12,14 @@ $view->setLayout('auth');
         <div class="col-sm-9 col-md-7 col-lg-5 mx-auto">
             <div class="card card-signin my-5">
                 <div class="card-body">
-                    <h5 class="card-title text-center">Username</h5>
+                    <h5 class="card-title text-center">Log in</h5>
                     <div class="text-center text-danger mb-3">
                         <?= e($message ?? null) ?>
                     </div>
                     <form class="form-signin" method="post" action="<?= $link->url("login") ?>">
                         <div class="form-label-group mb-3">
-                            <label for="username" class="form-label">Username</label>
-                            <input name="username" type="text" id="username" class="form-control" placeholder="Username"
+                            <label for="email" class="form-label">Email</label>
+                            <input name="email" type="email" id="email" class="form-control" placeholder="Email"
                                    required autofocus>
                         </div>
 
@@ -31,6 +31,7 @@ $view->setLayout('auth');
                         <div class="text-center">
                             <button class="btn btn-primary" type="submit" name="submit">Log in
                             </button>
+                            <button class="btn btn-secondary" type="button" onclick="window.location.href='<?= $link->url('auth.register') ?>'">Register</button>
                         </div>
                     </form>
                 </div>

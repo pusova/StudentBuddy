@@ -1,5 +1,22 @@
 /* ==========================================
-   1. CSS RESET & FIX PROTI POSÚVANIU
+   0. PREMENNÉ
+   ========================================== */
+:root {
+    --bg-page: #f9fafb;
+    --bg-surface: #ffffff;
+    --bg-muted: #f3f4f6;
+    --border-color: #e5e7eb;
+    --text-main: #1f2937;
+    --text-strong: #111827;
+    --text-muted: #6b7280;
+    --accent: #28a745;
+    --accent-hover: #218838;
+    --danger: #dc2626;
+    --footer-height: 3.5rem;
+}
+
+/* ==========================================
+   1. RESET & ZÁKLADNÝ LAYOUT (FOOTER NA DNE)
    ========================================== */
 *,
 *::before,
@@ -9,7 +26,6 @@
     padding: 0;
 }
 
-/* Zabraňuje pretečeniu stránky do bokov */
 html,
 body {
     width: 100%;
@@ -19,35 +35,42 @@ body {
 body {
     font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     line-height: 1.5;
-    color: #1f2937;
-    background-color: #f9fafb;
-    min-height: 100vh;
+    color: var(--text-main);
+    background-color: var(--bg-page);
+    min-height: 100dvh;
     display: flex;
     flex-direction: column;
 }
 
+/* Hlavný obsah medzi headerom a footerom natiahne zvyšok výšky */
+body > .web-content,
+body > main,
+.app-container {
+    flex: 1 0 auto;
+}
+
 /* ==========================================
-   2. HLAVIČKA (HEADER)
+   2. HLAVIČKA A DROPDOWN
    ========================================== */
 .app-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
     padding: 1rem 2rem;
-    background-color: #ffffff;
-    border-bottom: 1px solid #e5e7eb;
+    background-color: var(--bg-surface);
+    border-bottom: 1px solid var(--border-color);
     width: 100%;
-}
-
-.logo-container h1 {
-    font-size: 1.25rem;
-    font-weight: 700;
 }
 
 .logo-container {
     display: flex;
     align-items: center;
     gap: 0.5rem;
+}
+
+.logo-container h1 {
+    font-size: 1.25rem;
+    font-weight: 700;
 }
 
 .logo {
@@ -63,12 +86,12 @@ body {
 
 .app-nav a {
     text-decoration: none;
-    color: #6b7280;
+    color: var(--text-muted);
     font-weight: 500;
 }
 
-.app-nav :hover {
-    color: #111827;
+.app-nav a:hover {
+    color: var(--text-strong);
     font-weight: 600;
 }
 
@@ -78,11 +101,65 @@ body {
     gap: 1rem;
 }
 
+.icon-btn {
+    background: none;
+    border: none;
+    font-size: 1.125rem;
+    cursor: pointer;
+    padding: 0.25rem;
+}
+
+.user-avatar {
+    width: 2rem;
+    height: 2rem;
+    background-color: #374151;
+    color: #ffffff;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+details.dropdown summary::-webkit-details-marker {
+    display: none;
+}
+
+details.dropdown summary {
+    list-style: none;
+    cursor: pointer;
+}
+
+.dropdown-content {
+    position: absolute;
+    right: 0;
+    top: 55px;
+    background-color: var(--bg-surface);
+    min-width: 160px;
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15);
+    border-radius: 8px;
+    overflow: hidden;
+    z-index: 100;
+}
+
+.dropdown-content a {
+    color: #333333;
+    padding: 12px 16px;
+    text-decoration: none;
+    display: block;
+    font-size: 14px;
+    transition: background-color 0.2s;
+}
+
+.dropdown-content a:hover {
+    background-color: #f9fafb;
+}
+
 .friends-list {
     display: flex;
     gap: 1rem;
     flex-wrap: wrap;
-    /* Umožní prvkom zalomiť sa na ďalší riadok */
 }
 
 .friend-item {
@@ -92,43 +169,8 @@ body {
     flex-direction: column;
 }
 
-/* Skrytie predvolenej šípky pri detaile */
-details.dropdown summary::-webkit-details-marker {
-    display: none;
-}
-
-details.dropdown summary {
-    list-style: none;
-    /* Pre Firefox */
-    cursor: pointer;
-}
-
-.dropdown-content {
-    position: absolute;
-    right: 0;
-    top: 55px;
-    /* Pod fotkou */
-    background-color: #ffffff;
-    min-width: 160px;
-    box-shadow: 0px 8px 16px rgba(0, 0, 0, 0.15);
-    border-radius: 8px;
-    overflow: hidden;
-    z-index: 100;
-}
-
-.dropdown-content a {
-    color: #333;
-    padding: 12px 16px;
-    text-decoration: none;
-    display: block;
-    font-family: sans-serif;
-    font-size: 14px;
-    transition: background-color 0.2s;
-}
-
-
 /* ==========================================
-   3. HLAVNÝ KONTAJNER (BEZ SIDEBARU)
+   3. FEED, FILTRE A OVLÁDANIE
    ========================================== */
 .app-container {
     display: flex;
@@ -137,34 +179,100 @@ details.dropdown summary {
     width: 100%;
     margin: 0 auto;
     padding: 1.5rem 2rem;
-    flex: 1;
 }
 
-/* Ovládacia lišta (filtre/tlačidlo + sort) */
-.feed-controls {
+.app-main {
+    flex: 1;
     display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background-color: #ffffff;
-    padding: 0.75rem 1rem;
+    flex-direction: column;
+    gap: 1.5rem;
+    min-width: 0;
+}
+
+.hero-section {
+    margin-bottom: 1rem;
+}
+
+.hero-section h2 {
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: var(--text-strong);
+}
+
+.hero-section p {
+    color: var(--text-muted);
+    font-size: 1rem;
+}
+
+.filters-panel {
+    width: 260px;
+    flex-shrink: 0;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-color);
     border-radius: 0.5rem;
-    border: 1px solid #e5e7eb;
-    flex-wrap: wrap;
-    gap: 1rem;
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    align-self: flex-start;
+}
+
+.filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.filter-group h3 {
+    font-size: 0.938rem;
+    font-weight: 600;
+    color: #374151;
+}
+
+.filter-group label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    color: #4b5563;
+    cursor: pointer;
+}
+
+.filter-control {
+    width: 100%;
+    padding: 0.4rem 0.6rem;
+    border: 1px solid #d1d5db;
+    border-radius: 0.375rem;
+    font-size: 0.875rem;
+    color: var(--text-strong);
+    background-color: var(--bg-surface);
+}
+
+.reset-filter-btn {
+    background: none;
+    border: none;
+    color: #4b5563;
+    font-size: 0.813rem;
+    text-align: left;
+    cursor: pointer;
+    text-decoration: underline;
+    padding: 0;
+    width: fit-content;
+}
+
+.reset-filter-btn:hover {
+    color: var(--text-strong);
 }
 
 .feed-controls {
     display: flex;
     flex-direction: column;
-    /* Toto otočí prvky pod seba */
     align-items: stretch;
-    /* Roztiahne ich na celú šírku */
     gap: 1rem;
-    /* Medzera medzi riadkami */
-    background-color: #ffffff;
+    background-color: var(--bg-surface);
     padding: 1rem;
     border-radius: 0.5rem;
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--border-color);
 }
 
 .bottom-row {
@@ -173,43 +281,44 @@ details.dropdown summary {
     align-items: center;
     gap: 1rem;
     flex-wrap: wrap;
-    /* Umožní prvkom zalomiť sa na ďalší riadok */
 }
 
-/* Štýlovanie tlačidla Show filters */
+.results-counter {
+    font-size: 0.875rem;
+    color: #4b5563;
+}
+
+.no-match-message {
+    margin-top: 1rem;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
 .filter-button {
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
-    /* Medzera medzi šípkou a textom */
-    background-color: #f3f4f6;
-    /* Jemné sivé pozadie */
+    background-color: var(--bg-muted);
     color: #374151;
-    /* Tmavosivý text */
-    border: 1px solid #e5e7eb;
-    /* Jemný obrys */
+    border: 1px solid var(--border-color);
     padding: 0.5rem 0.875rem;
-    /* Vytvorí pekný priestor okolo textu */
     border-radius: 0.375rem;
-    /* Zaoblené rohy */
     font-size: 0.875rem;
     font-weight: 500;
     cursor: pointer;
     transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
-/* Efekt pri prejdení myšou */
 .filter-button:hover {
-    background-color: #e5e7eb;
+    background-color: var(--border-color);
     border-color: #d1d5db;
 }
 
-/* Pridanie šípky pred text pomocou CSS */
 .filter-button::after {
     content: " \25BC";
     font-size: 0.75rem;
     font-weight: bold;
-    color: #6b7280;
+    color: var(--text-muted);
 }
 
 .active-filters {
@@ -219,7 +328,7 @@ details.dropdown summary {
 }
 
 .filter-tag {
-    background-color: #f3f4f6;
+    background-color: var(--bg-muted);
     padding: 0.25rem 0.5rem;
     border-radius: 0.25rem;
     font-size: 0.875rem;
@@ -233,7 +342,7 @@ details.dropdown summary {
     border: none;
     cursor: pointer;
     font-weight: bold;
-    color: #6b7280;
+    color: var(--text-muted);
 }
 
 .sort-container {
@@ -260,25 +369,23 @@ details.dropdown summary {
     margin-bottom: 1rem;
 }
 
-/* Tlačidlo pridať */
 .btn-add {
-    background-color: #28a745;
-    color: white;
+    background-color: var(--accent);
+    color: #ffffff;
     padding: 10px 16px;
     border-radius: 6px;
     text-decoration: none;
-    font-weight: bold;
+    font-weight: 700;
     font-size: 14px;
 }
 
 .btn-add:hover {
-    background-color: #218838;
+    background-color: var(--accent-hover);
 }
 
 /* ==========================================
    4. MRIEŽKA KARIEK (GRID)
    ========================================== */
-
 .post-link {
     text-decoration: none;
     color: inherit;
@@ -291,8 +398,8 @@ details.dropdown summary {
 }
 
 .post {
-    background-color: #ffffff;
-    border: 1px solid #e5e7eb;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-color);
     border-radius: 0.5rem;
     padding: 1rem;
     display: flex;
@@ -308,19 +415,15 @@ details.dropdown summary {
 
 .post-actions {
     display: flex;
+    align-items: center;
     gap: 0.5rem;
-    vertical-align: middle;
-}
-
-.favourite :clicked {
-    content: "❤️";
 }
 
 .badge {
     padding: 0.25rem 0.5rem;
     border-radius: 0.25rem;
     font-size: 0.75rem;
-    font-weight: 0.85rem;
+    font-weight: 600;
     text-transform: uppercase;
 }
 
@@ -331,79 +434,11 @@ details.dropdown summary {
     font-size: 1rem;
 }
 
-/* Trojbodkové menu detail / summary */
-.post-menu-details {
-    position: relative;
-    display: inline-block;
-}
-
-.post-menu-summary {
-    background: none;
-    border: none;
-    cursor: pointer;
-    font-size: 1.25rem;
-    line-height: 1;
-    padding: 0;
-    list-style: none;
-    /* Pre Firefox */
-}
-
-.post-menu-summary::-webkit-details-marker {
-    display: none;
-}
-
-/* Rozbaľovacie okno ponuky */
-.post-dropdown-menu {
-    position: absolute;
-    right: 0;
-    top: 25px;
-    background: white;
-    border: 1px solid #ccc;
-    border-radius: 6px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-    min-width: 120px;
-    z-index: 10;
-    overflow: hidden;
-}
-
-.post-dropdown-item {
-    display: block;
-    padding: 10px 14px;
-    text-decoration: none;
-    color: #333;
-    font-size: 14px;
-    border-bottom: 1px solid #f0f0f0;
-}
-
-.post-dropdown-item:last-child {
-    border-bottom: none;
-}
-
-.post-dropdown-item:hover {
-    background-color: #f8f9fa;
-}
-
-.post-dropdown-menu form button {
-    width: 100%;
-    text-align: left;
-    padding: 10px 14px;
-    border: none;
-    background: none;
-}
-
-.post-dropdown-item.text-danger {
-    color: #dc3545;
-}
-
-.post-dropdown-item.text-danger:hover {
-    background-color: #fff5f5;
-}
-
 .post-image {
     height: 180px;
     width: 100%;
     object-fit: cover;
-    display: flex;
+    display: block;
 }
 
 .post-body {
@@ -413,12 +448,12 @@ details.dropdown summary {
 .post-title {
     font-size: 1.125rem;
     font-weight: 600;
-    color: #111827;
+    color: var(--text-strong);
 }
 
 .post-meta {
     font-size: 0.875rem;
-    color: #6b7280;
+    color: var(--text-muted);
 }
 
 .post-tags {
@@ -428,7 +463,7 @@ details.dropdown summary {
 }
 
 .tag {
-    background-color: #f3f4f6;
+    background-color: var(--bg-muted);
     padding: 0.25rem 0.5rem;
     border-radius: 0.25rem;
     font-size: 0.75rem;
@@ -440,7 +475,7 @@ details.dropdown summary {
     justify-content: space-between;
     align-items: center;
     font-size: 0.875rem;
-    color: #6b7280;
+    color: var(--text-muted);
 }
 
 .author-info {
@@ -469,69 +504,27 @@ details.dropdown summary {
 
 .price-tag {
     font-weight: 600;
-    color: #111827;
+    color: var(--text-strong);
 }
 
 /* ==========================================
-   DOPLNKY PRE FILTER A DETAIL KOMENTÁROV
+   5. DETAIL PRÍSPEVKU A KOMENTÁRE
    ========================================== */
-.filter-control {
-    width: 100%;
-    padding: 0.4rem 0.6rem;
-    border: 1px solid #d1d5db;
-    border-radius: 0.375rem;
-    font-size: 0.875rem;
-    color: #111827;
-    background-color: #ffffff;
-}
-
-.results-counter {
-    font-size: 0.875rem;
-    color: #4b5563;
-}
-
-.no-match-message {
-    margin-top: 1rem;
-    color: #6b7280;
-    font-size: 0.9rem;
-}
-
-.comment-delete-form {
-    display: inline;
-    margin: 0;
-}
-
-.comment-delete-btn {
-    background: none;
-    border: none;
-    padding: 0;
-    font-size: 0.8rem;
-    color: #dc2626;
-    cursor: pointer;
-}
-
-/* ==========================================
-   5. DETAIL PRÍSPEVKU
-   ========================================== */
-
-/* Základný obal a karta */
 .post-detail-wrapper {
     max-width: 780px;
     margin: 24px auto;
     padding: 0 16px;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    color: #1f2937;
+    color: var(--text-main);
 }
 
 .post-detail-card {
-    background: #ffffff;
-    border: 1px solid #e5e7eb;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
     border-radius: 12px;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
     overflow: hidden;
 }
 
-/* Horná lišta (Header) */
 .post-detail-header {
     display: flex;
     justify-content: space-between;
@@ -543,7 +536,7 @@ details.dropdown summary {
     padding: 0.25rem 0.5rem;
     border-radius: 0.25rem;
     font-size: 0.75rem;
-    font-weight: 0.85rem;
+    font-weight: 600;
     text-transform: uppercase;
 }
 
@@ -553,13 +546,12 @@ details.dropdown summary {
     gap: 8px;
 }
 
-/* Tlačidlá a rozbaľovacie menu (⋮) */
 .icon-button {
     background: transparent;
     border: none;
     cursor: pointer;
     font-size: 18px;
-    color: #6b7280;
+    color: var(--text-muted);
     padding: 4px 8px;
     border-radius: 6px;
     list-style: none;
@@ -567,8 +559,8 @@ details.dropdown summary {
 }
 
 .icon-button:hover {
-    background-color: #f3f4f6;
-    color: #111827;
+    background-color: var(--bg-muted);
+    color: var(--text-strong);
 }
 
 .icon-button::-webkit-details-marker {
@@ -578,6 +570,21 @@ details.dropdown summary {
 .post-menu-details,
 .comment-menu-details {
     position: relative;
+    display: inline-block;
+}
+
+.post-menu-summary {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 1.25rem;
+    line-height: 1;
+    padding: 0;
+    list-style: none;
+}
+
+.post-menu-summary::-webkit-details-marker {
+    display: none;
 }
 
 .post-dropdown-menu,
@@ -586,8 +593,8 @@ details.dropdown summary {
     right: 0;
     top: 100%;
     margin-top: 4px;
-    background: #ffffff;
-    border: 1px solid #e5e7eb;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
     border-radius: 8px;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
     min-width: 130px;
@@ -607,20 +614,31 @@ details.dropdown summary {
     color: #374151;
     text-decoration: none;
     cursor: pointer;
-    box-sizing: border-box;
     font-family: inherit;
 }
 
 .post-dropdown-item:hover,
 .comment-dropdown-item:hover {
-    background-color: #f9fafb;
+    background-color: var(--bg-page);
 }
 
-.text-danger {
-    color: #dc2626;
+.post-dropdown-menu form button {
+    width: 100%;
+    text-align: left;
+    padding: 10px 14px;
+    border: none;
+    background: none;
 }
 
-/* Obrázok príspevku */
+.text-danger,
+.post-dropdown-item.text-danger {
+    color: var(--danger);
+}
+
+.post-dropdown-item.text-danger:hover {
+    background-color: #fff5f5;
+}
+
 .post-detail-image-container {
     width: 100%;
     height: 300px;
@@ -635,20 +653,19 @@ details.dropdown summary {
     display: block;
 }
 
-/* Hlavný obsah príspevku */
 .post-detail-content {
     padding: 24px 28px;
 }
 
 .post-detail-title {
-    margin: 0 0 12px 0;
+    margin: 0 0 12px;
     font-size: 24px;
     font-weight: 700;
-    color: #111827;
+    color: var(--text-strong);
 }
 
 .post-detail-description {
-    margin: 0 0 18px 0;
+    margin: 0 0 18px;
     font-size: 15px;
     line-height: 1.55;
     color: #4b5563;
@@ -659,7 +676,7 @@ details.dropdown summary {
     align-items: center;
     gap: 16px;
     font-size: 13px;
-    color: #6b7280;
+    color: var(--text-muted);
     margin-bottom: 14px;
 }
 
@@ -673,7 +690,7 @@ details.dropdown summary {
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    background-color: #f3f4f6;
+    background-color: var(--bg-muted);
     color: #4b5563;
     font-size: 12px;
     font-weight: 500;
@@ -681,14 +698,13 @@ details.dropdown summary {
     border-radius: 6px;
 }
 
-/* Päta karty (Autor a cena) */
 .post-detail-footer {
     display: flex;
     justify-content: space-between;
     align-items: center;
     padding: 16px 28px;
-    border-top: 1px solid #e5e7eb;
-    border-bottom: 1px solid #e5e7eb;
+    border-top: 1px solid var(--border-color);
+    border-bottom: 1px solid var(--border-color);
 }
 
 .author-box {
@@ -702,7 +718,7 @@ details.dropdown summary {
     width: 32px;
     height: 32px;
     border-radius: 50%;
-    background-color: #e5e7eb;
+    background-color: var(--border-color);
     color: #4b5563;
     font-size: 12px;
     font-weight: 600;
@@ -719,28 +735,27 @@ details.dropdown summary {
 }
 
 .price-badge {
-    background-color: #f3f4f6;
-    color: #111827;
+    background-color: var(--bg-muted);
+    color: var(--text-strong);
     font-weight: 600;
     font-size: 14px;
     padding: 6px 14px;
     border-radius: 6px;
 }
 
-/* Sekcia komentárov */
 .comments-section {
     padding: 24px 28px;
 }
 
 .comments-heading {
-    margin: 0 0 20px 0;
+    margin: 0 0 20px;
     font-size: 17px;
     font-weight: 700;
-    color: #111827;
+    color: var(--text-strong);
 }
 
 .no-comments {
-    color: #6b7280;
+    color: var(--text-muted);
     font-size: 14px;
     margin-bottom: 20px;
 }
@@ -765,14 +780,13 @@ details.dropdown summary {
 .comment-author {
     font-size: 14px;
     font-weight: 600;
-    color: #111827;
+    color: var(--text-strong);
 }
 
 .comment-actions {
     margin-left: auto;
 }
 
-/* Zarovnanie textu komentára presne pod meno autora (32px avatar + 12px gap) */
 .comment-text {
     margin: 2px 0 0 44px;
     font-size: 14px;
@@ -780,13 +794,28 @@ details.dropdown summary {
     color: #374151;
 }
 
-/* Inline úprava komentára (CSS prepínač bez JS) */
+.comment-delete-form {
+    display: inline;
+    margin: 0;
+}
+
+.comment-delete-btn {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: 0.8rem;
+    color: var(--danger);
+    cursor: pointer;
+}
+
+/* Inline úprava komentára (CSS prepínač) */
 .edit-toggle-checkbox,
 .comment-edit-form {
     display: none;
 }
 
 .edit-toggle-checkbox:checked ~ .comment-text,
+.edit-toggle-checkbox:checked ~ .comment-header .comment-text,
 .edit-toggle-checkbox:checked ~ .comment-header .comment-menu-details {
     display: none;
 }
@@ -798,6 +827,19 @@ details.dropdown summary {
     margin: 8px 0 0 44px;
 }
 
+.edit-toggle-checkbox:checked ~ .comment-header .comment-edit-form {
+    display: block;
+    width: 100%;
+    margin-top: 8px;
+}
+
+label.comment-dropdown-item {
+    display: block;
+    cursor: pointer;
+    width: 100%;
+    text-align: left;
+}
+
 .comment-edit-form textarea {
     width: 100%;
     min-height: 68px;
@@ -807,7 +849,6 @@ details.dropdown summary {
     font-family: inherit;
     font-size: 14px;
     resize: vertical;
-    box-sizing: border-box;
 }
 
 .comment-edit-form textarea:focus {
@@ -832,11 +873,11 @@ details.dropdown summary {
 }
 
 .btn-save:hover {
-    background-color: #111827;
+    background-color: var(--text-strong);
 }
 
 .btn-cancel {
-    background-color: #f3f4f6;
+    background-color: var(--bg-muted);
     color: #374151;
     padding: 6px 14px;
     border-radius: 6px;
@@ -847,10 +888,9 @@ details.dropdown summary {
 }
 
 .btn-cancel:hover {
-    background-color: #e5e7eb;
+    background-color: var(--border-color);
 }
 
-/* Spodný formulár na pridanie komentára */
 .comment-form {
     display: flex;
     gap: 12px;
@@ -863,7 +903,7 @@ details.dropdown summary {
     border: 1px solid #d1d5db;
     border-radius: 8px;
     font-size: 14px;
-    color: #111827;
+    color: var(--text-strong);
     font-family: inherit;
 }
 
@@ -889,125 +929,14 @@ details.dropdown summary {
 }
 
 .comment-submit-button:hover {
-    background-color: #111827;
+    background-color: var(--text-strong);
 }
-
-
-   /* 1. Hide the checkbox and the edit form by default */
-.edit-toggle-checkbox,
-.comment-edit-form {
-    display: none;
-}
-
-/* 2. When Edit is clicked (checkbox checked), hide the static comment text and the ⋮ menu */
-.edit-toggle-checkbox:checked ~ .comment-header .comment-text,
-.edit-toggle-checkbox:checked ~ .comment-header .comment-menu-details {
-    display: none;
-}
-
-/* 3. When Edit is clicked, show the edit form */
-.edit-toggle-checkbox:checked ~ .comment-header .comment-edit-form {
-    display: block;
-    width: 100%;
-    margin-top: 8px;
-}
-
-/* 4. Ensure the <label> looks and behaves just like your dropdown <button> */
-label.comment-dropdown-item {
-    display: block;
-    cursor: pointer;
-    width: 100%;
-    text-align: left;
-    box-sizing: border-box;
-}
-
-/* Optional styling for the Cancel label button */
-.btn-cancel {
-    cursor: pointer;
-    display: inline-block;
-    padding: 4px 10px;
-}
-
 
 /* ==========================================
-   5. HERO SEKCE (ÚVODNÝ TEXT)
+   6. FORMULÁRE
    ========================================== */
-
-.hero-section {
-    margin-bottom: 1rem;
-}
-
-.hero-section h2 {
-    font-size: 1.75rem;
-    font-weight: 700;
-    color: #111827;
-}
-
-.hero-section p {
-    color: #6b7280;
-    font-size: 1rem;
-}
-
-.filters-panel {
-    width: 260px;
-    /* Pevná šírka sidebaru */
-    flex-shrink: 0;
-    /* Zabezpečí, že sa panel nezmenší */
-    background-color: #ffffff;
-    border: 1px solid #e5e7eb;
-    border-radius: 0.5rem;
-    padding: 1.25rem;
-    display: flex;
-    flex-direction: column;
-    gap: 1.25rem;
-    align-self: flex-start;
-    /* Drží sa hore, neroztahuje sa na celú výšku */
-}
-
-.filter-group {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-}
-
-.filter-group h3 {
-    font-size: 0.938rem;
-    font-weight: 600;
-    color: #374151;
-}
-
-.filter-group label {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    font-size: 0.875rem;
-    color: #4b5563;
-    cursor: pointer;
-}
-
-.reset-filter-btn {
-    background: none;
-    border: none;
-    color: #4b5563;
-    font-size: 0.813rem;
-    text-align: left;
-    cursor: pointer;
-    text-decoration: underline;
-    padding: 0;
-    width: fit-content;
-}
-
-.reset-filter-btn:hover {
-    color: #111827;
-}
-
-/* ==========================
-    FORMULAR
-    ======================= */
-
-/* Hlavný obal formulára */
 .post-form {
-    background: #ffffff;
+    background: var(--bg-surface);
     border: 1px solid #e0e0e0;
     padding: 30px;
     border-radius: 10px;
@@ -1020,60 +949,54 @@ label.comment-dropdown-item {
 
 .form-main-title {
     text-align: center;
-    color: #222;
+    color: #222222;
     margin-bottom: 25px;
     font-size: 24px;
 }
 
-/* Skupina pre jednotlivé polia */
 .form-group {
     margin-bottom: 20px;
 }
 
-/* Popisky polí */
 .form-label {
     display: block;
     margin-bottom: 8px;
     font-weight: 600;
     font-size: 14px;
-    color: #333;
+    color: #333333;
 }
 
-/* Vstupné polia (inputy, selecty, textarea) */
 .form-input {
     width: 100%;
     padding: 12px 14px;
-    border: 1px solid #ccc;
+    border: 1px solid #cccccc;
     border-radius: 6px;
     font-size: 14px;
-    color: #333;
+    color: #333333;
     background-color: #fcfcfc;
-    box-sizing: border-box;
     transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 .form-input:focus {
-    border-color: #28a745;
+    border-color: var(--accent);
     outline: none;
     box-shadow: 0 0 0 3px rgba(40, 167, 69, 0.15);
-    background-color: #ffffff;
+    background-color: var(--bg-surface);
 }
 
-/* Špeciálne pre textarea, aby sa nezbláznila do šírky */
 .form-textarea {
     resize: vertical;
     min-height: 100px;
 }
 
-/* Tlačidlo na odoslanie formulára */
 .form-submit-btn {
-    background-color: #28a745;
-    color: white;
+    background-color: var(--accent);
+    color: #ffffff;
     padding: 12px 20px;
     border: none;
     border-radius: 6px;
     font-size: 16px;
-    font-weight: bold;
+    font-weight: 700;
     cursor: pointer;
     width: 100%;
     transition: background-color 0.2s;
@@ -1081,58 +1004,88 @@ label.comment-dropdown-item {
 }
 
 .form-submit-btn:hover {
-    background-color: #218838;
+    background-color: var(--accent-hover);
 }
 
 /* ==========================================
-   7. AKČNÉ PRVKY A IKONY V HLAVIČKE
+   7. LANDING PAGE (WELCOME)
    ========================================== */
-.icon-btn {
-    background: none;
-    border: none;
-    font-size: 1.125rem;
-    cursor: pointer;
-    padding: 0.25rem;
+.landing-page {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 2rem 1rem;
 }
 
-.user-avatar {
-    width: 2rem;
-    height: 2rem;
-    background-color: #374151;
-    color: #ffffff;
-    border-radius: 50%;
+.welcome-actions {
+    margin-top: 1.5rem;
     display: flex;
+    gap: 1rem;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.welcome-btn {
+    text-decoration: none;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 0.75rem;
-    font-weight: 600;
 }
 
-.app-main {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
+.landing-features {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
     gap: 1.5rem;
-    min-width: 0;
-    /* Zabraňuje pretečeniu gridu */
+    margin-top: 2.5rem;
 }
 
-
-:root {
-    --footer-height: 3.5rem;
+.feature-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: 0.75rem;
+    padding: 1.5rem;
+    text-align: center;
 }
 
+.feature-icon {
+    font-size: 2rem;
+    display: block;
+    margin-bottom: 0.5rem;
+}
+
+.landing-steps {
+    margin-top: 3rem;
+    text-align: center;
+}
+
+.steps-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin-top: 1rem;
+}
+
+.step-item {
+    background: var(--bg-page);
+    padding: 1rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--border-color);
+}
+
+/* ==========================================
+   8. PÄTA A PLÁVAJÚCE TLAČIDLO
+   ========================================== */
 .app-footer {
     display: flex;
     justify-content: space-between;
     align-items: center;
     padding: 1rem 2rem;
-    background-color: #ffffff;
-    border-top: 1px solid #e5e7eb;
+    background-color: var(--bg-surface);
+    border-top: 1px solid var(--border-color);
     font-size: 0.875rem;
-    color: #6b7280;
+    color: var(--text-muted);
     width: 100%;
-    height: var(--footer-height);
+    min-height: var(--footer-height);
+    flex-shrink: 0;
 }
 
 .footer-links {
@@ -1141,7 +1094,7 @@ label.comment-dropdown-item {
 }
 
 .footer-links a {
-    color: #6b7280;
+    color: var(--text-muted);
     text-decoration: none;
 }
 
@@ -1149,12 +1102,11 @@ label.comment-dropdown-item {
     text-decoration: underline;
 }
 
-/* Plávajúce tlačidlo + New Post */
 .floating-add-btn {
     position: fixed;
     bottom: var(--footer-height);
     right: 2rem;
-    background-color: #111827;
+    background-color: var(--text-strong);
     color: #ffffff;
     border: none;
     padding: 0.75rem 1.25rem;
@@ -1171,22 +1123,22 @@ label.comment-dropdown-item {
     background-color: #374151;
 }
 
+/* ==========================================
+   9. RESPONZIVITA
+   ========================================== */
 @media (max-width: 768px) {
     .app-container {
         flex-direction: column;
-        /* Prechod z dvoch stĺpcov na jeden pod sebou */
         padding: 1rem;
         gap: 1.5rem;
     }
 
     .filters-panel {
         width: 100%;
-        /* Panel filtrov zaberie celú šírku na mobile */
     }
 
     .hero-section h1 {
         font-size: 1.5rem;
-        /* Zmenšenie hlavného nadpisu */
     }
 
     .hero-section p {
@@ -1195,14 +1147,12 @@ label.comment-dropdown-item {
 
     .logo-container h1 {
         display: none;
-        /* Skryje logo text na veľmi malých obrazovkách */
     }
 }
 
 @media (max-width: 480px) {
     .header-actions .icon-btn[title="Notifications"] {
         display: none;
-        /* Skryje ikonu notifikácií na mobile */
     }
 
     .app-nav a[title="Friends"],

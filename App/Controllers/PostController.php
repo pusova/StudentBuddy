@@ -7,12 +7,18 @@ use Framework\Http\HttpException;
 use Framework\Http\Request;
 use Framework\Http\Responses\Response;
 use App\Models\Post;
+use Override;
 
 class PostController extends BaseController
 {
     public function index(Request $request): Response
     {
         return $this->html();
+    }
+
+    public function authorize(Request $request, string $action): bool
+    {
+        return $this->user->isLoggedIn();
     }
 
     /**

@@ -20,14 +20,31 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"
             integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL"
             crossorigin="anonymous"></script>
-    <link rel="stylesheet" href="<?= $link->asset('css/styl.css') ?>">
+    <link rel="stylesheet" href="<?= $link->asset('css/style.css') ?>">
     <script src="<?= $link->asset('js/script.js') ?>"></script>
 </head>
 <body>
-<div class="container-fluid mt-3">
-    <div class="web-content">
-        <?= $contentHTML ?>
+<header class="app-header">
+        <div class="logo-container">
+            <a href="?c=home" title="StudentBuddy Home">
+                <img src="images\logo.png" alt="Logo" class="logo">
+            </a>
+            <h1>StudentBuddy</h1>
+        </div>
+    </header>
+
+    <div class="container-fluid mt-3">
+        <div class="web-content">
+            <?= $contentHTML ?>
+        </div>
     </div>
-</div>
+
+    <footer class="app-footer">
+        <p>&copy; 2026 StudentBuddy</p>
+        <div class="footer-links">
+            <a href="#" title="FAQ">FAQ</a>
+            <a href="#" title="Terms">Terms</a>
+        </div>
+    </footer>
 </body>
 </html>

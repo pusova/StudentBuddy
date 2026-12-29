@@ -25,7 +25,7 @@ Prostredníctvom tejto aplikácie si študenti môžu organizovať spoločné ak
 ## Plánované entity
 **Users**
 - používateľ
-- atribúty: #id, name, surename, email, password_hash, gender, dorm, faculty, profile_pic_path, socials
+- atribúty: #id, name, surname, email, password_hash, gender, dorm, faculty, profile_pic_path, socials
 
 **Posts**    
 - príspevok
@@ -33,7 +33,7 @@ Prostredníctvom tejto aplikácie si študenti môžu organizovať spoločné ak
 
 **Reactions**
 - záujem o akciu
-- atribúty: (pfk)id_post, (fk)id_user, reaction
+- atribúty: (pfk)id_post, (pfk)id_user, reaction
 
 **Category**
 - kategoria prispevku

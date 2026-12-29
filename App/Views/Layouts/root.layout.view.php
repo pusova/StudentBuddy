@@ -40,7 +40,7 @@
                     <div class="dropdown-content">
                         <a href="#profile">Môj profil</a>
                         <a href="<?= $link->url('post.myposts') ?>">Moje príspevky</a>
-                        <a href="#logout">Odhlásiť sa</a>
+                        <a href="<?= $link->url('auth.logout') ?>">Odhlásiť sa</a>
                     </div>
                 </details>
             </div>

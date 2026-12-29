@@ -40,6 +40,9 @@ class HomeController extends BaseController
      */
     public function index(Request $request): Response
     {
+        if (!$this->user->isLoggedIn()) {
+            return $this->html([], 'welcome');
+        }
         $posts = Post::getAll();
 
         return $this->html([
@@ -56,6 +59,9 @@ class HomeController extends BaseController
      */
     public function friends(Request $request): Response
     {
+        if (!$this->user->isLoggedIn()) {
+            return $this->html([], 'welcome');
+        }
         return $this->html();
     }
 }
