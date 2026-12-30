@@ -1,238 +1,293 @@
-function parseCardDataset(cardElement) {
-    return {
-        element: cardElement,
-        category: String(cardElement.dataset.category || ''),
-        location: String(cardElement.dataset.location || ''),
-        price: Number(cardElement.dataset.price ?? -1),
-        date: String(cardElement.dataset.date || ''),
-        timestamp: Number(cardElement.dataset.timestamp || 0),
-        capacity: Number(cardElement.dataset.capacity || 0),
+document.addEventListener('DOMContentLoaded', () => {
+    const postGrid = document.getElementById('postGrid');
+    const filtersPanel = document.getElementById('filtersPanel');
+
+    // Ak nie sme na stránke s feedom/filtrami (napr. detail alebo formulár), skript bezpečne skončí
+    if (!postGrid || !filtersPanel) {
+        return;
+    }
+
+    const hideFiltersBtn = document.getElementById('hideFiltersBtn');
+    const showFiltersBtn = document.getElementById('showFiltersBtn');
+    const catAllCheckbox = document.querySelector('.filter-category-all');
+    const catCheckboxes = Array.from(document.querySelectorAll('.filter-category'));
+    const locAllCheckbox = document.querySelector('.filter-location-all');
+    const locCheckboxes = Array.from(document.querySelectorAll('.filter-location'));
+    const maxPriceInput = document.getElementById('maxPriceFilter');
+    const dateFromInput = document.getElementById('dateFromFilter');
+    const availableOnlyCheckbox = document.getElementById('availableOnlyFilter');
+    const resetFiltersBtn = document.getElementById('resetFiltersBtn');
+    const sortSelect = document.getElementById('sort');
+    const resultsCounter = document.getElementById('resultsCounter');
+    const noMatchMessage = document.getElementById('noMatchMessage');
+    const friendItems = Array.from(document.querySelectorAll('.friend-item[data-user-id]'));
+    const activeFiltersContainer = document.getElementById('activeFilters');
+
+    let selectedFriendId = null;
+
+    // Zobrazenie / skrytie bočného panela filtrov
+    const setFiltersVisible = (visible) => {
+        filtersPanel.style.display = visible ? '' : 'none';
+        if (showFiltersBtn) {
+            showFiltersBtn.style.display = visible ? 'none' : 'inline-flex';
+        }
     };
-}
 
-function matchesCriteria(item, criteria) {
-    if (criteria.categories.length > 0 && !criteria.categories.includes(item.category)) {
-        return false;
-    }
-    if (criteria.locations.length > 0 && !criteria.locations.includes(item.location)) {
-        return false;
-    }
-    if (criteria.maxPrice !== null) {
-        if (item.price < 0 || item.price > criteria.maxPrice) {
-            return false;
-        }
-    }
-    if (criteria.dateFrom && (!item.date || item.date < criteria.dateFrom)) {
-        return false;
-    }
-    if (criteria.availableOnly && item.capacity <= 0) {
-        return false;
-    }
-    return true;
-}
+    setFiltersVisible(true);
+    hideFiltersBtn?.addEventListener('click', () => setFiltersVisible(false));
+    showFiltersBtn?.addEventListener('click', () => setFiltersVisible(true));
 
-function compareItems(a, b, sortBy) {
-    switch (sortBy) {
-        case 'oldest':
-            return a.timestamp - b.timestamp;
-        case 'price-asc':
-            return (a.price < 0 ? Number.MAX_VALUE : a.price) - (b.price < 0 ? Number.MAX_VALUE : b.price);
-        case 'price-desc':
-            return b.price - a.price;
-        case 'newest':
-        default:
-            return b.timestamp - a.timestamp;
-    }
-}
+    // Synchronizácia "All" checkboxu s konkrétnymi checkboxmi
+    const bindGroupAll = (allBox, itemBoxes) => {
+        if (!allBox) return;
 
-class FeedFilterManager {
-    constructor(gridSelector) {
-        this.gridElement = document.querySelector(gridSelector);
-        this.panelElement = document.getElementById('filtersPanel');
-        this.hideBtn = document.getElementById('hideFiltersBtn');
-        this.showBtn = document.getElementById('showFiltersBtn');
-        this.resetBtn = document.getElementById('resetFiltersBtn');
-        this.sortSelect = document.getElementById('sort');
-        this.maxPriceInput = document.getElementById('maxPriceFilter');
-        this.dateFromInput = document.getElementById('dateFromFilter');
-        this.availableOnlyInput = document.getElementById('availableOnlyFilter');
-        this.counterElement = document.getElementById('resultsCounter');
-        this.noMatchElement = document.getElementById('noMatchMessage');
-        this.categoryAllCheckbox = document.querySelector('.filter-category-all');
-        this.locationAllCheckbox = document.querySelector('.filter-location-all');
-        this.categoryCheckboxes = Array.from(document.querySelectorAll('.filter-category'));
-        this.locationCheckboxes = Array.from(document.querySelectorAll('.filter-location'));
-
-        this.items = this.gridElement
-            ? Array.from(this.gridElement.querySelectorAll('.post')).map(parseCardDataset)
-            : [];
-    }
-
-    init() {
-        if (!this.gridElement || this.items.length === 0) {
-            this.updateCounter(0);
-            return;
-        }
-        this.bindEvents();
-        this.applyFiltersAndSort();
-    }
-
-    syncGroupAll(allCheckbox, itemCheckboxes, changedTarget) {
-        if (!allCheckbox) {
-            return;
-        }
-
-        if (changedTarget === allCheckbox) {
-            if (allCheckbox.checked) {
-                itemCheckboxes.forEach((cb) => {
-                    cb.checked = false;
-                });
-            } else {
-                const anyChecked = itemCheckboxes.some((cb) => cb.checked);
-                if (!anyChecked) {
-                    allCheckbox.checked = true;
-                }
+        allBox.addEventListener('change', () => {
+            if (allBox.checked) {
+                itemBoxes.forEach((cb) => { cb.checked = false; });
             }
-            return;
-        }
+            applyFiltersAndSort();
+        });
 
-        const anyItemChecked = itemCheckboxes.some((cb) => cb.checked);
-        allCheckbox.checked = !anyItemChecked;
-    }
-
-    bindEvents() {
-        const triggerUpdate = () => this.applyFiltersAndSort();
-
-        if (this.categoryAllCheckbox) {
-            this.categoryAllCheckbox.addEventListener('change', () => {
-                this.syncGroupAll(this.categoryAllCheckbox, this.categoryCheckboxes, this.categoryAllCheckbox);
-                triggerUpdate();
-            });
-        }
-
-        this.categoryCheckboxes.forEach((cb) => {
+        itemBoxes.forEach((cb) => {
             cb.addEventListener('change', () => {
-                this.syncGroupAll(this.categoryAllCheckbox, this.categoryCheckboxes, cb);
-                triggerUpdate();
+                const anyChecked = itemBoxes.some((item) => item.checked);
+                allBox.checked = !anyChecked;
+                applyFiltersAndSort();
+            });
+        });
+    };
+
+    bindGroupAll(catAllCheckbox, catCheckboxes);
+    bindGroupAll(locAllCheckbox, locCheckboxes);
+
+    // Filtrovanie kliknutím na kamaráta (aktívne len na stránke Friends)
+    friendItems.forEach((item) => {
+        item.style.cursor = 'pointer';
+        item.addEventListener('click', () => {
+            const clickedId = item.dataset.userId;
+            if (selectedFriendId === clickedId) {
+                selectedFriendId = null;
+                item.classList.remove('active');
+            } else {
+                selectedFriendId = clickedId;
+                friendItems.forEach((el) => el.classList.remove('active'));
+                item.classList.add('active');
+            }
+            applyFiltersAndSort();
+        });
+    });
+
+    const renderActiveFilters = () => {
+        if (!activeFiltersContainer) return;
+        activeFiltersContainer.innerHTML = '';
+
+        const addTag = (label, onRemove = null) => {
+            const tag = document.createElement('span');
+            tag.className = 'filter-tag';
+            tag.textContent = label;
+
+            if (onRemove) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = '×';
+                btn.title = 'Odstrániť filter';
+                btn.addEventListener('click', onRemove);
+                tag.appendChild(btn);
+            }
+
+            activeFiltersContainer.appendChild(tag);
+        };
+
+        let hasAnyFilter = false;
+
+        // Kategórie
+        catCheckboxes.forEach((cb) => {
+            if (!cb.checked) return;
+            hasAnyFilter = true;
+            const label = cb.parentElement?.textContent?.trim() || cb.value;
+            addTag(label, () => {
+                cb.checked = false;
+                if (catAllCheckbox) {
+                    catAllCheckbox.checked = !catCheckboxes.some((item) => item.checked);
+                }
+                applyFiltersAndSort();
             });
         });
 
-        if (this.locationAllCheckbox) {
-            this.locationAllCheckbox.addEventListener('change', () => {
-                this.syncGroupAll(this.locationAllCheckbox, this.locationCheckboxes, this.locationAllCheckbox);
-                triggerUpdate();
-            });
-        }
-
-        this.locationCheckboxes.forEach((cb) => {
-            cb.addEventListener('change', () => {
-                this.syncGroupAll(this.locationAllCheckbox, this.locationCheckboxes, cb);
-                triggerUpdate();
+        // Lokality (Žilina, Veľký Diel, Hliny, FPEDAS...)
+        locCheckboxes.forEach((cb) => {
+            if (!cb.checked) return;
+            hasAnyFilter = true;
+            const label = cb.parentElement?.textContent?.trim() || cb.value;
+            addTag(label, () => {
+                cb.checked = false;
+                if (locAllCheckbox) {
+                    locAllCheckbox.checked = !locCheckboxes.some((item) => item.checked);
+                }
+                applyFiltersAndSort();
             });
         });
 
-        if (this.maxPriceInput) {
-            this.maxPriceInput.addEventListener('input', triggerUpdate);
-        }
-        if (this.dateFromInput) {
-            this.dateFromInput.addEventListener('change', triggerUpdate);
-        }
-        if (this.availableOnlyInput) {
-            this.availableOnlyInput.addEventListener('change', triggerUpdate);
-        }
-        if (this.sortSelect) {
-            this.sortSelect.addEventListener('change', triggerUpdate);
-        }
-        if (this.resetBtn) {
-            this.resetBtn.addEventListener('click', () => this.resetFilters());
-        }
-        if (this.hideBtn && this.panelElement) {
-            this.hideBtn.addEventListener('click', () => {
-                this.panelElement.style.display = 'none';
+        // Max cena
+        if (maxPriceInput && maxPriceInput.value !== '') {
+            hasAnyFilter = true;
+            addTag(`Max: ${maxPriceInput.value} €`, () => {
+                maxPriceInput.value = '';
+                applyFiltersAndSort();
             });
         }
-        if (this.showBtn && this.panelElement) {
-            this.showBtn.addEventListener('click', () => {
-                this.panelElement.style.display = '';
-            });
-        }
-    }
 
-    readCriteria() {
-        const categories = this.categoryCheckboxes
+        // Dátum od
+        if (dateFromInput && dateFromInput.value !== '') {
+            hasAnyFilter = true;
+            addTag(`Od: ${dateFromInput.value}`, () => {
+                dateFromInput.value = '';
+                applyFiltersAndSort();
+            });
+        }
+
+        // Available Only
+        if (availableOnlyCheckbox && availableOnlyCheckbox.checked) {
+            hasAnyFilter = true;
+            addTag('Available Only', () => {
+                availableOnlyCheckbox.checked = false;
+                applyFiltersAndSort();
+            });
+        }
+
+        // Vybraný kamarát (na stránke Friends)
+        if (selectedFriendId !== null) {
+            hasAnyFilter = true;
+            const activeFriend = friendItems.find((el) => el.dataset.userId === selectedFriendId);
+            const friendName = activeFriend?.querySelector('.author-name')?.textContent?.trim() || `#${selectedFriendId}`;
+            addTag(`Priateľ: ${friendName}`, () => {
+                selectedFriendId = null;
+                friendItems.forEach((el) => el.classList.remove('active'));
+                applyFiltersAndSort();
+            });
+        }
+
+        // Ak nie je aktívny žiadny konkrétny filter
+        if (!hasAnyFilter) {
+            addTag('Všetko');
+        }
+    };
+
+    // Hlavná funkcia pre filtrovanie a triedenie
+    const applyFiltersAndSort = () => {
+        const posts = Array.from(postGrid.querySelectorAll('.post'));
+
+        const activeCategories = catCheckboxes
             .filter((cb) => cb.checked)
             .map((cb) => cb.value);
-        const locations = this.locationCheckboxes
+
+        const activeLocations = locCheckboxes
             .filter((cb) => cb.checked)
-            .map((cb) => cb.value.toLowerCase().trim());
-        const rawPrice = this.maxPriceInput ? parseFloat(this.maxPriceInput.value) : NaN;
+            .map((cb) => cb.value.trim().toLowerCase());
 
-        return {
-            categories,
-            locations,
-            maxPrice: !Number.isNaN(rawPrice) && rawPrice >= 0 ? rawPrice : null,
-            dateFrom: this.dateFromInput ? this.dateFromInput.value : '',
-            availableOnly: this.availableOnlyInput ? this.availableOnlyInput.checked : false,
-            sortBy: this.sortSelect ? this.sortSelect.value : 'newest',
-        };
-    }
+        const maxPrice = maxPriceInput && maxPriceInput.value !== ''
+            ? parseFloat(maxPriceInput.value)
+            : null;
 
-    resetFilters() {
-        if (this.categoryAllCheckbox) {
-            this.categoryAllCheckbox.checked = true;
-        }
-        if (this.locationAllCheckbox) {
-            this.locationAllCheckbox.checked = true;
-        }
-        this.categoryCheckboxes.forEach((cb) => {
-            cb.checked = false;
-        });
-        this.locationCheckboxes.forEach((cb) => {
-            cb.checked = false;
-        });
-        if (this.maxPriceInput) {
-            this.maxPriceInput.value = '';
-        }
-        if (this.dateFromInput) {
-            this.dateFromInput.value = '';
-        }
-        if (this.availableOnlyInput) {
-            this.availableOnlyInput.checked = false;
-        }
-        if (this.sortSelect) {
-            this.sortSelect.value = 'newest';
-        }
-        this.applyFiltersAndSort();
-    }
+        const dateFrom = dateFromInput && dateFromInput.value !== ''
+            ? dateFromInput.value
+            : null;
 
-    applyFiltersAndSort() {
-        const criteria = this.readCriteria();
-        const sortedItems = [...this.items].sort((a, b) => compareItems(a, b, criteria.sortBy));
+        const availableOnly = availableOnlyCheckbox ? availableOnlyCheckbox.checked : false;
+
         let visibleCount = 0;
 
-        sortedItems.forEach((item) => {
-            this.gridElement.appendChild(item.element);
-            const isVisible = matchesCriteria(item, criteria);
-            item.element.style.display = isVisible ? '' : 'none';
-            if (isVisible) {
-                visibleCount += 1;
+        posts.forEach((post) => {
+            const postCat = post.dataset.category || '';
+            const postLoc = (post.dataset.location || '').trim().toLowerCase();
+            const postPrice = parseFloat(post.dataset.price ?? '-1');
+            const postDate = post.dataset.date || '';
+            const postCapacity = parseInt(post.dataset.capacity ?? '0', 10);
+            const postUserId = post.dataset.userId || '';
+
+            let matches = true;
+
+            if (activeCategories.length > 0 && !activeCategories.includes(postCat)) {
+                matches = false;
             }
+            if (activeLocations.length > 0 && !activeLocations.some((loc) => postLoc.includes(loc))) {
+                matches = false;
+            }
+            if (maxPrice !== null && (postPrice < 0 || postPrice > maxPrice)) {
+                matches = false;
+            }
+            if (dateFrom !== null && (!postDate || postDate < dateFrom)) {
+                matches = false;
+            }
+            if (availableOnly && postCapacity <= 0) {
+                matches = false;
+            }
+            if (selectedFriendId !== null && postUserId !== selectedFriendId) {
+                matches = false;
+            }
+
+            post.style.display = matches ? '' : 'none';
+            if (matches) visibleCount++;
         });
 
-        this.updateCounter(visibleCount);
-        if (this.noMatchElement) {
-            this.noMatchElement.style.display = visibleCount === 0 ? '' : 'none';
-        }
-    }
+        // Triedenie kariet
+        const toNumber = (val, fallback) => {
+            const num = Number(val);
+            return Number.isFinite(num) ? num : fallback;
+        };
 
-    updateCounter(count) {
-        if (this.counterElement) {
-            this.counterElement.textContent = `Zobrazené: ${count}`;
-        }
-    }
-}
+        const sortMode = sortSelect ? sortSelect.value : 'newest';
+        posts.sort((a, b) => {
+            const tsA = toNumber(a.dataset.timestamp, 0);
+            const tsB = toNumber(b.dataset.timestamp, 0);
+            const priceA = toNumber(a.dataset.price, -1);
+            const priceB = toNumber(b.dataset.price, -1);
 
-document.addEventListener('DOMContentLoaded', () => {
-    const manager = new FeedFilterManager('#postGrid');
-    manager.init();
+            if (sortMode === 'oldest') return tsA - tsB;
+            if (sortMode === 'price-asc') {
+                return priceA - priceB;
+            }
+            if (sortMode === 'price-desc') {
+                return priceB - priceA;
+            }
+            return tsB - tsA; // newest
+        });
+
+        posts.forEach((post) => postGrid.appendChild(post));
+
+        if (resultsCounter) {
+            resultsCounter.textContent = `Zobrazené: ${visibleCount}`;
+        }
+        if (noMatchMessage) {
+            noMatchMessage.style.display = visibleCount === 0 ? 'block' : 'none';
+        }
+        renderActiveFilters();
+    };
+
+    // Ostatné event listenery
+    maxPriceInput?.addEventListener('input', applyFiltersAndSort);
+    dateFromInput?.addEventListener('change', applyFiltersAndSort);
+    availableOnlyCheckbox?.addEventListener('change', applyFiltersAndSort);
+    sortSelect?.addEventListener('change', applyFiltersAndSort);
+
+    resetFiltersBtn?.addEventListener('click', () => {
+        if (catAllCheckbox) catAllCheckbox.checked = true;
+        catCheckboxes.forEach((cb) => { cb.checked = false; });
+
+        if (locAllCheckbox) locAllCheckbox.checked = true;
+        locCheckboxes.forEach((cb) => { cb.checked = false; });
+
+        if (maxPriceInput) maxPriceInput.value = '';
+        if (dateFromInput) dateFromInput.value = '';
+        if (availableOnlyCheckbox) availableOnlyCheckbox.checked = false;
+        if (sortSelect) sortSelect.value = 'newest';
+
+        selectedFriendId = null;
+        friendItems.forEach((el) => el.classList.remove('active'));
+
+        applyFiltersAndSort();
+    });
+
+    // Počiatočné spočítanie a zoradenie
+    applyFiltersAndSort();
 });

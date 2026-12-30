@@ -62,6 +62,10 @@ class HomeController extends BaseController
         if (!$this->user->isLoggedIn()) {
             return $this->html([], 'welcome');
         }
-        return $this->html();
+        
+        $posts = Post::getAll();
+        return $this->html([
+            'posts' => $posts,
+        ]);
     }
 }

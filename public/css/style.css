@@ -169,6 +169,11 @@ details.dropdown summary {
     flex-direction: column;
 }
 
+.friend-item.active .author-profile-pic {
+    background-color: var(--accent);
+    outline: 2px solid var(--accent-hover);
+}
+
 /* ==========================================
    3. FEED, FILTRE A OVLÁDANIE
    ========================================== */
