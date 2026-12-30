@@ -44,9 +44,15 @@ class Post extends Model
     protected ?float $price = null;
 
 
+    
     public function comments()
     {
         return Comment::getAll('post_id = ?', [$this->id]);
+    }
+
+    public function author(): ?User
+    {
+        return $this->user_id ? User::getOne($this->user_id) : null;
     }
 
     // --- ID ---

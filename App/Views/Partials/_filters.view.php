@@ -13,13 +13,29 @@
         <label><input type="checkbox" class="filter-category" value="3" /> 📦 POŽIČOVŇA</label>
     </div>
 
+    <?php
+    $locationsMap = [];
+    foreach ($posts ?? [] as $post) {
+        $rawLoc = trim($post->getLocation());
+        if ($rawLoc !== '') {
+            $key = mb_strtolower($rawLoc);
+            if (!isset($locationsMap[$key])) {
+                $locationsMap[$key] = $rawLoc;
+            }
+        }
+    }
+    natcasesort($locationsMap);
+    ?>
+
     <div class="filter-group">
         <h3>Location</h3>
         <label><input type="checkbox" class="filter-location-all" checked /> All</label>
-        <label><input type="checkbox" class="filter-location" value="Žilina" /> Žilina</label>
-        <label><input type="checkbox" class="filter-location" value="Veľký Diel" /> Veľký Diel</label>
-        <label><input type="checkbox" class="filter-location" value="Hliny" /> Hliny</label>
-        <label><input type="checkbox" class="filter-location" value="FPEDAS" /> FPEDAS</label>
+        <?php foreach ($locationsMap as $locKey => $locLabel) : ?>
+            <label>
+                <input type="checkbox" class="filter-location" value="<?= e($locKey) ?>" />
+                <?= e($locLabel) ?>
+            </label>
+        <?php endforeach; ?>
     </div>
 
     <div class="filter-group">

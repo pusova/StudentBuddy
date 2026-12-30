@@ -23,31 +23,30 @@
             </a>
             <h1>StudentBuddy</h1>
         </div>
-        <nav class="app-nav">
-            <a href="?c=home" title="Feed">Feed</a>
-            <p>|</p>
-            <a href="?c=home&a=friends" title="Friends">Friends</a>
-        </nav>
-        <div class="header-actions">
-            <button class="icon-btn" title="Search">🔍</button>
-            <button class="icon-btn" title="Notifications">🔔</button>
-            <div class="profile-menu-container">
-                <details class="dropdown">
-                    <summary class="profile-pic-btn">
-                        <div class="user-avatar">KP</div>
-                    </summary>
+        <?php if ($user->isLoggedIn()) : ?>
+            <nav class="app-nav">
+                <a href="?c=home" title="Feed">Feed</a>
+                <p>|</p>
+                <a href="?c=home&a=friends" title="Friends">Friends</a>
+            </nav>
+            <div class="header-actions">
+                <button class="icon-btn" title="Search">🔍</button>
+                <button class="icon-btn" title="Notifications">🔔</button>
+                <div class="profile-menu-container">
+                    <details class="dropdown">
+                        <summary class="profile-pic-btn">
+                            <div class="user-avatar"><?= e($user->isLoggedIn() ? $user->getInitials() : 'SB') ?></div>
+                        </summary>
 
-                    <div class="dropdown-content">
-                        <a href="#profile">Môj profil</a>
-                        <a href="<?= $link->url('post.myposts') ?>">Moje príspevky</a>
-                        <a href="<?= $link->url('auth.logout') ?>">Odhlásiť sa</a>
-                    </div>
-                </details>
+                        <div class="dropdown-content">
+                            <a href="#profile">Môj profil</a>
+                            <a href="<?= $link->url('post.myposts') ?>">Moje príspevky</a>
+                            <a href="<?= $link->url('auth.logout') ?>">Odhlásiť sa</a>
+                        </div>
+                    </details>
+                </div>
             </div>
-            <!--<a href="#" class="user-avatar-link" title="Môj profil">
-                <div class="user-avatar">JK</div>
-            </a>-->
-        </div>
+        <?php endif; ?>
     </header>
 
     <div class="container-fluid mt-3">
@@ -63,6 +62,7 @@
             <a href="#" title="Terms">Terms</a>
         </div>
     </footer>
+    
 </body>
 
 </html>

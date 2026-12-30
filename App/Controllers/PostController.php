@@ -2,35 +2,53 @@
 
 namespace App\Controllers;
 
+use App\Models\Comment;
+use App\Models\Post;
+use App\Models\User;
 use Framework\Core\BaseController;
 use Framework\Http\HttpException;
 use Framework\Http\Request;
 use Framework\Http\Responses\Response;
-use App\Models\Post;
-use Override;
 
 class PostController extends BaseController
 {
-    public function index(Request $request): Response
-    {
-        return $this->html();
-    }
-
     public function authorize(Request $request, string $action): bool
     {
         return $this->user->isLoggedIn();
     }
 
-    /**
-     * Summary of myposts
-     *
-     * This action serves the main HTML view of the user's own posts page, where users can see their own posts and related information.
-     *
-     * @return Response
-     */
+    private function getCurrentUser(): User
+    {
+        $identity = $this->user->getIdentity();
+        if ($identity instanceof User) {
+            return $identity;
+        }
+        if ($identity !== null && method_exists($identity, 'getId')) {
+            $dbUser = User::getOne($identity->getId());
+            if ($dbUser !== null) {
+                return $dbUser;
+            }
+        }
+        throw new HttpException(401, 'Používateľ nie je prihlásený.');
+    }
+
+    private function ensureCanModify(int $ownerId): void
+    {
+        $currentUser = $this->getCurrentUser();
+        if ($ownerId !== $currentUser->getId() && !$currentUser->isAdmin()) {
+            throw new HttpException(403, 'Nemáš oprávnenie upravovať alebo mazať cudzí obsah.');
+        }
+    }
+
+    public function index(Request $request): Response
+    {
+        return $this->redirect($this->url('post.myposts'));
+    }
+
     public function myposts(Request $request): Response
     {
-        $posts = Post::getAll();
+        $currentUser = $this->getCurrentUser();
+        $posts = Post::getAll('user_id = ?', [$currentUser->getId()], 'id DESC');
 
         return $this->html([
             'posts' => $posts,
@@ -41,29 +59,112 @@ class PostController extends BaseController
     {
         return $this->html([
             'post' => new Post(),
+            'errors' => [],
         ]);
     }
 
     public function edit(Request $request): Response
     {
-        return $this->html(['post' => $this->findPost($request)]);
+        $post = $this->findPost($request);
+        $this->ensureCanModify($post->getUserId());
+
+        return $this->html([
+            'post' => $post,
+            'errors' => [],
+        ]);
     }
 
     public function save(Request $request): Response
     {
-        $post = (int) $request->value('id') ? $this->findPost($request) : new Post();
+        if (!$request->isPost()) {
+            throw new HttpException(405, 'Povolená je iba POST požiadavka.');
+        }
+
+        $currentUser = $this->getCurrentUser();
+        $id = (int) $request->value('id');
+
+        if ($id > 0) {
+            $post = $this->findPost($request);
+            $this->ensureCanModify($post->getUserId());
+        } else {
+            $post = new Post();
+            $post->setUserId($currentUser->getId());
+        }
+
         $data = $request->post();
+        $categoryId = (int) ($data['category_id'] ?? 0);
+        $title = trim((string) ($data['title'] ?? ''));
+        $description = trim((string) ($data['description'] ?? ''));
+        $location = trim((string) ($data['location'] ?? ''));
+        $dateRaw = trim((string) ($data['date_planned'] ?? ''));
+        $capacityRaw = trim((string) ($data['capacity'] ?? ''));
+        $priceRaw = trim((string) ($data['price'] ?? ''));
+        $photoPath = trim((string) ($data['photo_path'] ?? ''));
 
-        $post->setCategoryId((int) ($data['category_id'] ?? 1));
-        $post->setTitle($data['title'] ?? '');
-        $post->setDescription($data['description'] ?? '');
-        $post->setLocation($data['location'] ?? '');
-        $post->setDatePlanned($data['date_planned'] ?? '');
-        $post->setCapacity($data['capacity'] !== '' ? (int) $data['capacity'] : 0);
-        $post->setPhotoPath($data['photo_path'] ?? '');
-        $post->setPrice($data['price'] !== '' ? (float) $data['price'] : null);
+        $errors = [];
+
+        if (!in_array($categoryId, [1, 2, 3], true)) {
+            $errors[] = 'Vyber platnú kategóriu.';
+        }
+        if ($title === '' || mb_strlen($title) > 150) {
+            $errors[] = 'Názov príspevku je povinný (max. 150 znakov).';
+        }
+        if ($description === '') {
+            $errors[] = 'Popis je povinný.';
+        }
+        if ($location === '' || mb_strlen($location) > 100) {
+            $errors[] = 'Lokalita je povinná (max. 100 znakov).';
+        }
+
+        $dateFormatted = '';
+        if ($dateRaw !== '') {
+            $ts = strtotime($dateRaw);
+            if ($ts === false) {
+                $errors[] = 'Neplatný formát dátumu.';
+            } else {
+                $dateFormatted = date('Y-m-d H:i:s', $ts);
+            }
+        }
+
+        if ($capacityRaw !== '') {
+            if (!ctype_digit($capacityRaw)) {
+                $errors[] = 'Kapacita musí byť celé nezáporné číslo.';
+            } else {
+                $capacity = (int) $capacityRaw;
+            }
+        }
+
+        $price = null;
+        if ($priceRaw !== '') {
+            if (!is_numeric($priceRaw) || (float) $priceRaw < 0) {
+                $errors[] = 'Cena nemôže byť záporná.';
+            } else {
+                $price = (float) $priceRaw;
+            }
+        }
+
+        if ($photoPath !== '' && preg_match('/^\s*javascript:/i', $photoPath)) {
+            $errors[] = 'Neplatná URL adresa obrázka.';
+        }
+
+        // Naplníme model, aby sa pri chybe zachovali vyplnené hodnoty vo formulári
+        $post->setCategoryId(in_array($categoryId, [1, 2, 3], true) ? $categoryId : 1);
+        $post->setTitle($title);
+        $post->setDescription($description);
+        $post->setLocation($location);
+        $post->setDatePlanned($dateFormatted);
+        $post->setCapacity($capacity ?? 0);
+        $post->setPhotoPath($photoPath);
+        $post->setPrice($price);
+
+        if (!empty($errors)) {
+            return $this->html([
+                'post' => $post,
+                'errors' => $errors,
+            ], $id > 0 ? 'edit' : 'add');
+        }
+
         $post->setDateUpdated(date('Y-m-d H:i:s'));
-
         $post->save();
 
         return $this->redirect($this->url('post.myposts'));
@@ -71,13 +172,18 @@ class PostController extends BaseController
 
     public function delete(Request $request): Response
     {
-        $post = $this->findPost($request);
-        $post->delete();
+        if (!$request->isPost()) {
+            throw new HttpException(405, 'Povolená je iba POST požiadavka.');
+        }
 
-        $comments = $post->comments();
-        foreach ($comments as $comment) {
+        $post = $this->findPost($request);
+        $this->ensureCanModify($post->getUserId());
+
+        // Najprv zmažeme komentáre kvôli cudzím kľúčom v DB
+        foreach ($post->comments() as $comment) {
             $comment->delete();
         }
+        $post->delete();
 
         return $this->redirect($this->url('post.myposts'));
     }
@@ -105,13 +211,18 @@ class PostController extends BaseController
 
     public function comment(Request $request): Response
     {
-        $post = $this->findPost($request);
-        $content = $request->post('content');
+        if (!$request->isPost()) {
+            throw new HttpException(405, 'Povolená je iba POST požiadavka.');
+        }
 
-        if (!empty($content)) {
-            $comment = new \App\Models\Comment();
+        $post = $this->findPost($request);
+        $currentUser = $this->getCurrentUser();
+        $content = trim((string) $request->post('content'));
+
+        if ($content !== '') {
+            $comment = new Comment();
             $comment->setPostId($post->getId());
-            $comment->setUserId(1); // Replace with actual user ID from session or authentication
+            $comment->setUserId($currentUser->getId());
             $comment->setContent($content);
             $comment->save();
         }
@@ -122,34 +233,39 @@ class PostController extends BaseController
     public function editComment(Request $request): Response
     {
         $commentId = (int) $request->value('id');
-        $comment = \App\Models\Comment::getOne($commentId);
+        $comment = Comment::getOne($commentId);
 
         if ($comment === null) {
             throw new HttpException(404, 'Komentár sa nenašiel');
         }
 
+        $this->ensureCanModify($comment->getUserId());
+
         if ($request->isPost()) {
-            $content = $request->post('content');
-            if (!empty($content)) {
+            $content = trim((string) $request->post('content'));
+            if ($content !== '') {
                 $comment->setContent($content);
                 $comment->save();
             }
-            return $this->redirect($this->url('post.detail', ['id' => $comment->getPostId()]));
         }
 
-        return $this->html([
-            'comment' => $comment,
-        ]);
+        return $this->redirect($this->url('post.detail', ['id' => $comment->getPostId()]));
     }
 
     public function deleteComment(Request $request): Response
     {
+        if (!$request->isPost()) {
+            throw new HttpException(405, 'Povolená je iba POST požiadavka.');
+        }
+
         $commentId = (int) $request->value('id');
-        $comment = \App\Models\Comment::getOne($commentId);
+        $comment = Comment::getOne($commentId);
 
         if ($comment === null) {
             throw new HttpException(404, 'Komentár sa nenašiel');
         }
+
+        $this->ensureCanModify($comment->getUserId());
 
         $postId = $comment->getPostId();
         $comment->delete();

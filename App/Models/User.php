@@ -116,4 +116,9 @@ class User extends Model
     {
         return $this->role === 'admin';
     }
+
+    public function getInitials(): string
+    {
+        return mb_strtoupper(mb_substr($this->name, 0, 1) . mb_substr($this->surname, 0, 1));
+    }
 }

@@ -8,6 +8,22 @@
     <main class="app-main">
         <h1 class="form-main-title"><?= $post->getId() ? 'Upraviť príspevok' : 'Nový príspevok' ?></h1>
 
+        <?php if (!empty($errors)) : ?>
+            <div style="background:#fee2e2; color:#991b1b; padding:12px 16px; border-radius:6px; margin-bottom:16px;">
+                <ul style="margin-left:18px;">
+                    <?php foreach ($errors as $error) : ?>
+                        <li><?= e($error) ?></li>
+                    <?php endforeach; ?>
+                </ul>
+            </div>
+        <?php endif; ?>
+
+        <?php
+            $datePlannedTs = $post->getDatePlanned() ? strtotime($post->getDatePlanned()) : false;
+            $datePlannedValue = $datePlannedTs ? date('Y-m-d\TH:i', $datePlannedTs) : '';
+        ?>
+        
+
         <form method="post" action="<?= $link->url('post.save') ?>" class="post-form">
 
             <!-- Skryté ID pre rozlíšenie editácie -->
@@ -26,7 +42,7 @@
             <!-- Nadpis / Názov -->
             <div class="form-group">
                 <label for="title" class="form-label">Názov príspevku</label>
-                <input type="text" class="form-input" name="title" id="title" value="<?= e($post->getTitle()) ?>" required>
+                <input type="text" class="form-input" name="title" id="title" maxlength="150" value="<?= e($post->getTitle()) ?>" required>
             </div>
 
             <!-- Popis -->
@@ -38,19 +54,19 @@
             <!-- Lokalita -->
             <div class="form-group">
                 <label for="location" class="form-label">Lokalita</label>
-                <input type="text" class="form-input" name="location" id="location" value="<?= e($post->getLocation()) ?>" required>
+                <input type="text" class="form-input" name="location" id="location" maxlength="100" value="<?= e($post->getLocation()) ?>" required>
             </div>
 
             <!-- Plánovaný dátum a čas -->
             <div class="form-group">
                 <label for="date_planned" class="form-label">Plánovaný dátum a čas</label>
-                <input type="datetime-local" class="form-input" name="date_planned" id="date_planned" value="<?= e($post->getDatePlanned()) ?>">
+                <input type="datetime-local" class="form-input" name="date_planned" id="date_planned" value="<?= e($datePlannedValue) ?>" required>
             </div>
 
             <!-- Kapacita / Voľné miesta -->
             <div class="form-group">
                 <label for="capacity" class="form-label">Kapacita (voľné miesta)</label>
-                <input type="number" class="form-input" name="capacity" id="capacity" value="<?= e($post->getCapacity()) ?>">
+                <input type="number" min="0" step="1" class="form-input" name="capacity" id="capacity" value="<?= e($post->getCapacity()) ?>">
             </div>
 
             <!-- Cesta k fotke / Placeholder -->
@@ -62,7 +78,7 @@
             <!-- Cena -->
             <div class="form-group">
                 <label for="price" class="form-label">Cena (nepovinné)</label>
-                <input type="number" step="0.01" class="form-input" name="price" id="price" value="<?= e($post->getPrice()) ?>">
+                <input type="number" min="0" step="0.01" class="form-input" name="price" id="price" value="<?= e($post->getPrice()) ?>">
             </div>
 
             <button type="submit" class="form-submit-btn">Uložiť príspevok</button>

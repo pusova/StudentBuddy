@@ -22,6 +22,11 @@ class Comment extends Model
     {
         return Post::getOne($this->post_id);
     }
+
+    public function author(): ?User
+    {
+        return $this->user_id ? User::getOne($this->user_id) : null;
+    }
     // --- ID ---
     public function getId(): ?int
     {
