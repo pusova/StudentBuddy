@@ -87,6 +87,15 @@ $canEditPost = ($currentUserId === $post->getUserId()) || $isAdmin;
             <div class="author-box">
                 <div class="author-avatar"><?= e($postAuthorInitials) ?></div>
                 <span class="author-details"><?= e($postAuthorName) ?></span>
+                <?php if ($post->getUserId() !== $currentUserId) : ?>
+                    <?php $isFriend = in_array($post->getUserId(), \App\Models\Friend::getFriendIds($currentUserId), true); ?>
+                    <button
+                        type="button"
+                        class="filter-button js-toggle-friend"
+                        data-friend-url="<?= $link->url('home.toggleFriend') ?>"
+                        data-user-id="<?= (int) $post->getUserId() ?>"
+                    ><?= $isFriend ? '✓ Priateľ' : '+ Pridať priateľa' ?></button>
+                <?php endif; ?>
             </div>
             <div class="price-badge">
                 <?= $post->getPrice() !== null ? e((string) $post->getPrice()) . ' €' : '-' ?>

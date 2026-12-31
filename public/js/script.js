@@ -1,7 +1,7 @@
 document.addEventListener('DOMContentLoaded', () => {
     const postGrid = document.getElementById('postGrid');
     const filtersPanel = document.getElementById('filtersPanel');
-    
+
     // 1. AJAX prepínanie obľúbených príspevkov (🤍 / ❤️)
     document.addEventListener('click', async (e) => {
         const favBtn = e.target.closest('.favourite[data-post-id]');
@@ -33,6 +33,99 @@ document.addEventListener('DOMContentLoaded', () => {
             favBtn.disabled = false;
         }
     });
+
+    // 2. AJAX pridanie / odobranie priateľa (na Friends aj v Detaile príspevku)
+    document.addEventListener('click', async (e) => {
+        const friendBtn = e.target.closest('.js-toggle-friend[data-user-id]');
+        if (!friendBtn) return;
+
+        // Zabráni kliknutiu na .friend-item filter, keď klikáš na ×
+        e.stopPropagation();
+
+        const url = friendBtn.dataset.friendUrl;
+        const targetId = friendBtn.dataset.userId;
+        if (!url || !targetId) return;
+
+        friendBtn.disabled = true;
+        try {
+            const formData = new FormData();
+            formData.append('user_id', targetId);
+
+            const response = await fetch(url, {
+                method: 'POST',
+                body: formData,
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            });
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            const data = await response.json();
+
+            if (document.getElementById('friendSearchInput')) {
+                // Na stránke Friends obnovíme zoznam priateľov a ich príspevky
+                window.location.reload();
+            } else {
+                // Na detaile príspevku len prepneme text tlačidla
+                friendBtn.textContent = data.isFriend ? '✓ Priateľ' : '+ Pridať priateľa';
+                friendBtn.disabled = false;
+            }
+        } catch (err) {
+            console.error('Friend toggle error:', err);
+            friendBtn.disabled = false;
+        }
+    });
+
+    // 3. AJAX vyhľadávanie spolužiakov na stránke Friends (max 8 výsledkov)
+    const friendSearchInput = document.getElementById('friendSearchInput');
+    const friendSearchResults = document.getElementById('friendSearchResults');
+    if (friendSearchInput && friendSearchResults) {
+        let searchTimer = null;
+
+        friendSearchInput.addEventListener('input', () => {
+            clearTimeout(searchTimer);
+            const query = friendSearchInput.value.trim();
+
+            if (query.length < 2) {
+                friendSearchResults.innerHTML = '';
+                return;
+            }
+
+            searchTimer = setTimeout(async () => {
+                try {
+                    const searchUrl = `${friendSearchInput.dataset.searchUrl}&q=${encodeURIComponent(query)}`;
+                    const res = await fetch(searchUrl, {
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    });
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                    const users = await res.json();
+
+                    friendSearchResults.innerHTML = '';
+                    users.forEach((u) => {
+                        const li = document.createElement('li');
+                        li.className = 'friend-item';
+
+                        const pic = document.createElement('div');
+                        pic.className = 'author-profile-pic';
+                        pic.textContent = u.initials;
+
+                        const name = document.createElement('span');
+                        name.className = 'author-name';
+                        name.textContent = u.faculty ? `${u.shortName} • ${u.faculty}` : u.shortName;
+
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'filter-button js-toggle-friend';
+                        btn.dataset.friendUrl = friendSearchInput.dataset.toggleUrl;
+                        btn.dataset.userId = String(u.id);
+                        btn.textContent = u.isFriend ? '✓ Priateľ' : '+ Pridať';
+
+                        li.append(pic, name, btn);
+                        friendSearchResults.appendChild(li);
+                    });
+                } catch (err) {
+                    console.error('User search error:', err);
+                }
+            }, 250);
+        });
+    }
 
     // Ak nie sme na stránke s feedom/filtrami (napr. detail alebo formulár), skript bezpečne skončí
     if (!postGrid || !filtersPanel) {
