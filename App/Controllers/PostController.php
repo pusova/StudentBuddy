@@ -5,6 +5,8 @@ namespace App\Controllers;
 use App\Models\Comment;
 use App\Models\Post;
 use App\Models\User;
+use App\Models\Reaction;
+use App\Models\Category;
 use Framework\Core\BaseController;
 use Framework\Http\HttpException;
 use Framework\Http\Request;
@@ -103,7 +105,7 @@ class PostController extends BaseController
 
         $errors = [];
 
-        if (!in_array($categoryId, [1, 2, 3], true)) {
+        if (Category::getOne($categoryId) === null) {
             $errors[] = 'Vyber platnú kategóriu.';
         }
         if ($title === '' || mb_strlen($title) > 150) {
@@ -117,7 +119,9 @@ class PostController extends BaseController
         }
 
         $dateFormatted = '';
-        if ($dateRaw !== '') {
+        if ($dateRaw === '') {
+            $errors[] = 'Plánovaný dátum a čas je povinný.';
+        } else {
             $ts = strtotime($dateRaw);
             if ($ts === false) {
                 $errors[] = 'Neplatný formát dátumu.';
@@ -148,7 +152,7 @@ class PostController extends BaseController
         }
 
         // Naplníme model, aby sa pri chybe zachovali vyplnené hodnoty vo formulári
-        $post->setCategoryId(in_array($categoryId, [1, 2, 3], true) ? $categoryId : 1);
+        $post->setCategoryId(Category::getOne($categoryId) ? $categoryId : 1);
         $post->setTitle($title);
         $post->setDescription($description);
         $post->setLocation($location);
@@ -196,6 +200,22 @@ class PostController extends BaseController
         }
 
         return $post;
+    }
+
+    public function toggleReaction(Request $request): Response
+    {
+        if (!$request->isPost()) {
+            throw new HttpException(405, 'Povolená je iba POST požiadavka.');
+        }
+
+        $post = $this->findPost($request);
+        $currentUser = $this->getCurrentUser();
+        $liked = Reaction::toggle($post->getId(), $currentUser->getId());
+
+        return $this->json([
+            'liked' => $liked,
+            'postId' => $post->getId(),
+        ]);
     }
 
     public function detail(Request $request): Response

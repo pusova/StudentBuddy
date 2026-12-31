@@ -1,3 +1,23 @@
+<?php
+use App\Models\Category;
+
+/** @var \Framework\Auth\AppUser $user */
+
+$categories = Category::getAll(null, [], 'id ASC');
+
+$locationsMap = [];
+foreach ($posts ?? [] as $post) {
+    $rawLoc = trim($post->getLocation());
+    if ($rawLoc !== '') {
+        $key = mb_strtolower($rawLoc);
+        if (!isset($locationsMap[$key])) {
+            $locationsMap[$key] = $rawLoc;
+        }
+    }
+}
+natcasesort($locationsMap);
+?>
+
 <aside class="filters-panel" id="filtersPanel">
     <div class="hide-filters">
         <button type="button" class="filter-button" id="hideFiltersBtn" title="Hide filters">
@@ -8,9 +28,12 @@
     <div class="filter-group">
         <h3>Category</h3>
         <label><input type="checkbox" class="filter-category-all" checked /> All</label>
-        <label><input type="checkbox" class="filter-category" value="1" /> 🚗 ODVOZ</label>
-        <label><input type="checkbox" class="filter-category" value="2" /> 🎉 EVENTY</label>
-        <label><input type="checkbox" class="filter-category" value="3" /> 📦 POŽIČOVŇA</label>
+        <?php foreach ($categories as $cat) : ?>
+            <label>
+                <input type="checkbox" class="filter-category" value="<?= (int) $cat->getId() ?>" />
+                <?= e($cat->getDisplayLabel()) ?>
+            </label>
+        <?php endforeach; ?>
     </div>
 
     <?php

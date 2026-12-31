@@ -72,6 +72,11 @@ class Post extends Model
         $this->user_id = $user_id;
     }
 
+    public function category(): ?Category
+    {
+        return $this->category_id ? Category::getOne($this->category_id) : null;
+    }
+
     // --- Category ID ---
     public function getCategoryId(): int
     {

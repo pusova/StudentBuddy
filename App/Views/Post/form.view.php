@@ -30,12 +30,15 @@
             <input type="hidden" name="id" value="<?= $post->getId() ?>">
 
             <!-- Kategória -->
+            <?php $categories = \App\Models\Category::getAll(null, [], 'id ASC'); ?>
             <div class="form-group">
                 <label for="category_id" class="form-label">Kategória</label>
                 <select class="form-input" name="category_id" id="category_id" required>
-                    <option value="1" <?= $post->getCategoryId() == 1 ? 'selected' : '' ?>>🚗 Odvoz</option>
-                    <option value="2" <?= $post->getCategoryId() == 2 ? 'selected' : '' ?>>🎉 Eventy</option>
-                    <option value="3" <?= $post->getCategoryId() == 3 ? 'selected' : '' ?>>📦 Požičovňa</option>
+                    <?php foreach ($categories as $cat) : ?>
+                        <option value="<?= (int) $cat->getId() ?>" <?= $post->getCategoryId() === (int) $cat->getId() ? 'selected' : '' ?>>
+                            <?= e($cat->getDisplayLabel()) ?>
+                        </option>
+                    <?php endforeach; ?>
                 </select>
             </div>
 

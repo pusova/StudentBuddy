@@ -1,10 +1,15 @@
 <?php
 /** @var \Framework\Support\LinkGenerator $link */
+
+use App\Models\Category;
+use App\Models\Reaction;
+
 /** @var \Framework\Auth\AppUser $user */
 /** @var \App\Models\Post[] $posts */
 
 $identity = $user->getIdentity();
 $currentUserId = ($identity && method_exists($identity, 'getId')) ? (int) $identity->getId() : 0;
+$likedPostIds = $currentUserId ? Reaction::getUserPostIds($currentUserId) : [];
 $isAdmin = ($identity && method_exists($identity, 'isAdmin')) ? $identity->isAdmin() : false;
 ?>
 <div class="main">
@@ -12,12 +17,8 @@ $isAdmin = ($identity && method_exists($identity, 'isAdmin')) ? $identity->isAdm
         <?php if (!empty($posts)) : ?>
             <?php foreach ($posts as $post) : ?>
                 <?php
-                $categoryName = match ($post->getCategoryId()) {
-                    1 => '🚗 ODVOZ',
-                    2 => '🎉 EVENTY',
-                    3 => '📦 POŽIČOVŇA',
-                    default => '📌 PRÍSPEVOK',
-                };
+                $cat = $post->category();
+$categoryName = $cat ? $cat->getDisplayLabel() : '📌 PRÍSPEVOK';
                 $priceValue = $post->getPrice() !== null ? (float) $post->getPrice() : -1;
                 $dateTimestamp = $post->getDatePlanned() ? (strtotime($post->getDatePlanned()) ?: 0) : 0;
                 $dateOnly = $dateTimestamp ? date('Y-m-d', $dateTimestamp) : '';
@@ -44,7 +45,14 @@ $isAdmin = ($identity && method_exists($identity, 'isAdmin')) ? $identity->isAdm
                     <div class="post-header">
                         <span class="badge category"><?= $categoryName ?></span>
                         <div class="post-actions">
-                            <button type="button" class="btn-icon favourite">🤍</button>
+                            <?php $isLiked = in_array($post->getId(), $likedPostIds, true); ?>
+                            <button
+                                type="button"
+                                class="btn-icon favourite<?= $isLiked ? ' is-liked' : '' ?>"
+                                data-reaction-url="<?= $link->url('post.toggleReaction') ?>"
+                                data-post-id="<?= (int) $post->getId() ?>"
+                                title="Obľúbené"
+                            ><?= $isLiked ? '❤️' : '🤍' ?></button>
 
                             <?php if ($canEditPost) : ?>
                                 <details class="post-menu-details">

@@ -1,6 +1,38 @@
 document.addEventListener('DOMContentLoaded', () => {
     const postGrid = document.getElementById('postGrid');
     const filtersPanel = document.getElementById('filtersPanel');
+    
+    // 1. AJAX prepínanie obľúbených príspevkov (🤍 / ❤️)
+    document.addEventListener('click', async (e) => {
+        const favBtn = e.target.closest('.favourite[data-post-id]');
+        if (!favBtn) return;
+
+        const url = favBtn.dataset.reactionUrl;
+        const postId = favBtn.dataset.postId;
+        if (!url || !postId) return;
+
+        favBtn.disabled = true;
+        try {
+            const formData = new FormData();
+            formData.append('id', postId);
+
+            const response = await fetch(url, {
+                method: 'POST',
+                body: formData,
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            });
+            if (!response.ok) {
+                throw new Error('Chyba servera: ' + response.status);
+            }
+            const data = await response.json();
+            favBtn.textContent = data.liked ? '❤️' : '🤍';
+            favBtn.classList.toggle('is-liked', Boolean(data.liked));
+        } catch (err) {
+            console.error('Reaction error:', err);
+        } finally {
+            favBtn.disabled = false;
+        }
+    });
 
     // Ak nie sme na stránke s feedom/filtrami (napr. detail alebo formulár), skript bezpečne skončí
     if (!postGrid || !filtersPanel) {

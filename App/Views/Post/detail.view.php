@@ -1,6 +1,9 @@
 <?php
 
 /** @var \Framework\Support\LinkGenerator $link */
+
+use App\Models\Category;
+
 /** @var \Framework\Auth\AppUser $user */
 /** @var \App\Models\Post $post */
 /** @var \App\Models\Comment[] $comments */
@@ -9,12 +12,7 @@ $identity = $user->getIdentity();
 $currentUserId = ($identity && method_exists($identity, 'getId')) ? (int) $identity->getId() : 0;
 $isAdmin = ($identity && method_exists($identity, 'isAdmin')) ? $identity->isAdmin() : false;
 
-$categoryLabel = match ($post->getCategoryId()) {
-    1 => '🚗 ODVOZ',
-    2 => '🎉 EVENTY',
-    3 => '📦 POŽIČOVŇA',
-    default => '📌 PRÍSPEVOK',
-};
+$categoryLabel = Category::getOne($post->getCategoryId())?->getDisplayLabel() ?? '📌 PRÍSPEVOK';
 $dateTimestamp = $post->getDatePlanned() ? (strtotime($post->getDatePlanned()) ?: 0) : 0;
 $capacityValue = (int) ($post->getCapacity() ?? 0);
 
