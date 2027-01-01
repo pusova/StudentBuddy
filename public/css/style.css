@@ -174,6 +174,30 @@ details.dropdown summary {
     outline: 2px solid var(--accent-hover);
 }
 
+.friends-list {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    list-style: none;
+    padding-bottom: 0.5rem;
+}
+
+.friend-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-direction: column;
+    flex-shrink: 0;
+}
+
+.friend-profile-link {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.4rem;
+}
+
 /* ==========================================
    3. FEED, FILTRE A OVLÁDANIE
    ========================================== */
@@ -319,7 +343,8 @@ details.dropdown summary {
     border-color: #d1d5db;
 }
 
-.filter-button::after {
+.hide-filters .filter-button::after,
+.filter-container .filter-button::after {
     content: " \25BC";
     font-size: 0.75rem;
     font-weight: bold;
@@ -440,10 +465,12 @@ details.dropdown summary {
 }
 
 .post-image {
-    height: 180px;
     width: 100%;
+    aspect-ratio: 16 / 9;
+    height: auto;
     object-fit: cover;
     display: block;
+    border-radius: 6px;
 }
 
 .post-body {
@@ -646,7 +673,8 @@ details.dropdown summary {
 
 .post-detail-image-container {
     width: 100%;
-    height: 300px;
+    aspect-ratio: 16 / 9;
+    height: auto;
     background-color: #eaede8;
     overflow: hidden;
 }
@@ -737,6 +765,21 @@ details.dropdown summary {
     font-size: 14px;
     color: #374151;
     font-weight: 500;
+}
+
+.user-avatar,
+.author-profile-pic,
+.author-avatar,
+.comment-author-avatar {
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.avatar-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
 }
 
 .price-badge {
@@ -1122,6 +1165,7 @@ label.comment-dropdown-item {
     cursor: pointer;
     z-index: 100;
     transition: background-color 0.2s;
+    text-decoration: none;
 }
 
 .floating-add-btn:hover {
@@ -1170,4 +1214,279 @@ label.comment-dropdown-item {
         font-size: 0.75rem;
         vertical-align: middle;
     }
+}
+
+/* ==========================================
+   10. POMOCNÉ TRIEDY (BEZ INLINE CSS)
+   ========================================== */
+.is-hidden {
+    display: none !important;
+}
+
+.alert {
+    padding: 12px 16px;
+    border-radius: 6px;
+    margin-bottom: 16px;
+}
+
+.alert-error {
+    background-color: #fee2e2;
+    color: #991b1b;
+}
+
+.alert-error ul {
+    margin-left: 18px;
+}
+
+.alert-success {
+    background-color: #dcfce7;
+    color: #166534;
+}
+
+.form-preview-img {
+    max-height: 120px;
+    border-radius: 6px;
+    margin-bottom: 8px;
+    display: block;
+}
+
+.profile-pic-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.user-avatar-lg {
+    width: 64px;
+    height: 64px;
+    font-size: 1.25rem;
+    flex-shrink: 0;
+}
+
+.flex-1 {
+    flex: 1;
+}
+
+.empty-msg {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+.friend-search-box {
+    margin-top: 1rem;
+    max-width: 340px;
+}
+
+.friend-search-results {
+    margin-top: 0.75rem;
+}
+
+.pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 1.5rem;
+    flex-wrap: wrap;
+}
+
+.link-btn {
+    text-decoration: none;
+}
+
+.pagination-link.is-active {
+    background-color: var(--text-strong);
+    color: #ffffff;
+    border-color: var(--text-strong);
+}
+
+.notif-dropdown {
+    position: relative;
+}
+
+.notif-count {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--danger);
+    vertical-align: top;
+}
+
+.notif-dropdown-content {
+    min-width: 300px;
+    max-width: 340px;
+    max-height: 360px;
+    overflow-y: auto;
+    top: 40px;
+}
+
+.notif-item {
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.notif-item:hover {
+    background-color: var(--bg-page);
+}
+
+.notif-item-link {
+    flex: 1;
+    min-width: 0;
+}
+
+.notif-dismiss-btn {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 1.1rem;
+    padding: 0 12px;
+    cursor: pointer;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.notif-dismiss-btn:hover {
+    color: var(--danger);
+}
+
+.notif-mark-all-btn {
+    width: 100%;
+    padding: 10px 16px;
+    background-color: var(--bg-muted);
+    border: none;
+    border-bottom: 1px solid var(--border-color);
+    text-align: left;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-strong);
+    cursor: pointer;
+}
+
+.notif-mark-all-btn:hover {
+    background-color: var(--border-color);
+}
+
+.notif-empty {
+    padding: 12px 16px;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+}
+
+.top-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.feed-search-form {
+    display: flex;
+    gap: 0.5rem;
+    flex: 1;
+    max-width: 420px;
+    margin-left: auto;
+}
+
+.author-link {
+    text-decoration: none;
+    color: inherit;
+}
+
+.author-link:hover .author-name {
+    text-decoration: underline;
+}
+
+.profile-header-card {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: 0.75rem;
+    padding: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+}
+
+.user-avatar-xl {
+    width: 88px;
+    height: 88px;
+    font-size: 1.75rem;
+    flex-shrink: 0;
+}
+
+.profile-header-info {
+    flex: 1;
+    min-width: 220px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.profile-header-top {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.profile-fullname {
+    font-size: 1.5rem;
+    color: var(--text-strong);
+}
+
+.profile-badges {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.profile-socials {
+    font-size: 0.9rem;
+    color: var(--text-main);
+}
+
+.section-subtitle {
+    font-size: 1.15rem;
+    color: var(--text-strong);
+}
+
+.checkbox-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.875rem;
+    color: var(--text-main);
+    margin: 0.4rem 0 0.6rem;
+    cursor: pointer;
+}
+
+.file-input-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.file-input-row .form-input {
+    flex: 1;
+}
+
+.btn-clear-file {
+    background-color: var(--bg-muted);
+    border: 1px solid var(--border-color);
+    color: var(--danger);
+    border-radius: 6px;
+    width: 38px;
+    height: 38px;
+    font-size: 1.25rem;
+    line-height: 1;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.btn-clear-file:hover {
+    background-color: #fee2e2;
 }

@@ -84,27 +84,34 @@ $canEditPost = ($currentUserId === $post->getUserId()) || $isAdmin;
         </div>
 
         <div class="post-detail-footer">
-            <div class="author-box">
-                <div class="author-avatar"><?= e($postAuthorInitials) ?></div>
-                <span class="author-details"><?= e($postAuthorName) ?></span>
-                <?php if ($post->getUserId() !== $currentUserId) : ?>
-                    <?php $isFriend = in_array($post->getUserId(), \App\Models\Friend::getFriendIds($currentUserId), true); ?>
-                    <button
-                        type="button"
-                        class="filter-button js-toggle-friend"
-                        data-friend-url="<?= $link->url('home.toggleFriend') ?>"
-                        data-user-id="<?= (int) $post->getUserId() ?>"
-                    ><?= $isFriend ? '✓ Priateľ' : '+ Pridať priateľa' ?></button>
-                <?php endif; ?>
-            </div>
+            <a href="<?= $link->url('profile.show', ['id' => $post->getUserId()]) ?>">
+                <div class="author-box">
+                    <div class="author-avatar">
+                        <?php if ($postAuthor && $postAuthor->getProfilePicPath()) : ?>
+                            <img src="<?= e($postAuthor->getProfilePicPath()) ?>" alt="Autor" class="avatar-img">
+                        <?php else : ?>
+                            <?= e($postAuthorInitials) ?>
+                        <?php endif; ?>
+                    </div>
+                    <span class="author-details"><?= e($postAuthorName) ?></span>
+                    <?php if ($post->getUserId() !== $currentUserId) : ?>
+                        <?php $isFriend = in_array($post->getUserId(), \App\Models\Friend::getFriendIds($currentUserId), true); ?>
+                        <button
+                            type="button"
+                            class="filter-button js-toggle-friend"
+                            data-friend-url="<?= $link->url('home.toggleFriend') ?>"
+                            data-user-id="<?= (int) $post->getUserId() ?>"
+                        ><?= $isFriend ? '✓ Priateľ' : '+ Pridať priateľa' ?></button>
+                    <?php endif; ?>
+                </div>
+            </a>
             <div class="price-badge">
                 <?= $post->getPrice() !== null ? e((string) $post->getPrice()) . ' €' : '-' ?>
             </div>
         </div>
 
         <section class="comments-section">
-            <h3 class="comments-heading">Comments (<?= count($comments) ?>)</h3>
-
+            <h3 class="comments-heading">Comments (<?= (int) ($totalComments ?? count($comments)) ?>)</h3>
             <div class="comments-list">
                 <?php if (!empty($comments)) : ?>
                     <?php foreach ($comments as $comment) : ?>
@@ -121,7 +128,13 @@ $canEditPost = ($currentUserId === $post->getUserId()) || $isAdmin;
                             <input type="checkbox" id="<?= $toggleId ?>" class="edit-toggle-checkbox">
 
                             <div class="comment-header">
-                                <div class="comment-author-avatar"><?= e($cAuthorInitials) ?></div>
+                                <div class="comment-author-avatar">
+                                    <?php if ($cAuthor && $cAuthor->getProfilePicPath()) : ?>
+                                        <img src="<?= e($cAuthor->getProfilePicPath()) ?>" alt="Autor" class="avatar-img">
+                                    <?php else : ?>
+                                        <?= e($cAuthorInitials) ?>
+                                    <?php endif; ?>
+                                </div>
                                 <span class="comment-author"><?= e($cAuthorName) ?></span>
 
                                 <?php if ($canEditComment) : ?>
@@ -161,6 +174,7 @@ $canEditPost = ($currentUserId === $post->getUserId()) || $isAdmin;
                     <p class="no-comments">Zatiaľ žiadne komentáre.</p>
                 <?php endif; ?>
             </div>
+            <?php require __DIR__ . '/../Partials/_pagination.view.php'; ?>
 
             <form method="post" action="<?= $link->url('post.comment') ?>" class="comment-form">
                 <input type="hidden" name="id" value="<?= $post->getId() ?>">

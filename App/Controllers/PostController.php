@@ -7,6 +7,7 @@ use App\Models\Post;
 use App\Models\User;
 use App\Models\Reaction;
 use App\Models\Category;
+use App\Support\ImageUploader;
 use Framework\Core\BaseController;
 use Framework\Http\HttpException;
 use Framework\Http\Request;
@@ -100,8 +101,16 @@ class PostController extends BaseController
         $location = trim((string) ($data['location'] ?? ''));
         $dateRaw = trim((string) ($data['date_planned'] ?? ''));
         $capacityRaw = trim((string) ($data['capacity'] ?? ''));
-        $priceRaw = trim((string) ($data['price'] ?? ''));
-        $photoPath = trim((string) ($data['photo_path'] ?? ''));
+        $priceRaw = trim((string) ($data['price'] ?? ''));$photoFile = $request->file('photo');
+        if ($photoFile !== null && $photoFile->getError() !== UPLOAD_ERR_NO_FILE) {
+            try {
+                $newPhotoPath = ImageUploader::upload($photoFile, 16 / 9, '16:9');
+                ImageUploader::deleteIfUploaded($post->getPhotoPath());
+                $post->setPhotoPath($newPhotoPath);
+            } catch (\RuntimeException $e) {
+                $errors[] = $e->getMessage();
+            }
+        }
 
         $errors = [];
 
@@ -147,10 +156,6 @@ class PostController extends BaseController
             }
         }
 
-        if ($photoPath !== '' && preg_match('/^\s*javascript:/i', $photoPath)) {
-            $errors[] = 'Neplatná URL adresa obrázka.';
-        }
-
         // Naplníme model, aby sa pri chybe zachovali vyplnené hodnoty vo formulári
         $post->setCategoryId(Category::getOne($categoryId) ? $categoryId : 1);
         $post->setTitle($title);
@@ -158,8 +163,23 @@ class PostController extends BaseController
         $post->setLocation($location);
         $post->setDatePlanned($dateFormatted);
         $post->setCapacity($capacity ?? 0);
-        $post->setPhotoPath($photoPath);
         $post->setPrice($price);
+        $photoFile = $request->file('photo');
+        $hasNewPhoto = ($photoFile !== null && $photoFile->getError() !== UPLOAD_ERR_NO_FILE);
+        $removePhoto = ($request->post('remove_photo') === '1');
+
+        if ($hasNewPhoto) {
+            try {
+                $newPhotoPath = ImageUploader::upload($photoFile, 16 / 9, '16:9');
+                ImageUploader::deleteIfUploaded($post->getPhotoPath());
+                $post->setPhotoPath($newPhotoPath);
+            } catch (\RuntimeException $e) {
+                $errors[] = $e->getMessage();
+            }
+        } elseif ($removePhoto) {
+            ImageUploader::deleteIfUploaded($post->getPhotoPath());
+            $post->setPhotoPath('');
+        }
 
         if (!empty($errors)) {
             return $this->html([
@@ -187,6 +207,7 @@ class PostController extends BaseController
         foreach ($post->comments() as $comment) {
             $comment->delete();
         }
+        ImageUploader::deleteIfUploaded($post->getPhotoPath());
         $post->delete();
 
         return $this->redirect($this->url('post.myposts'));
@@ -221,11 +242,24 @@ class PostController extends BaseController
     public function detail(Request $request): Response
     {
         $post = $this->findPost($request);
-        $comments = $post->comments();
+
+        $perPage = 10;
+        $page = max(1, (int) ($request->get('page') ?? 1));
+        $totalComments = Comment::getCount('post_id = ?', [$post->getId()]);
+        $totalPages = max(1, (int) ceil($totalComments / $perPage));
+        $page = min($page, $totalPages);
+        $offset = ($page - 1) * $perPage;
+
+        $comments = Comment::getAll('post_id = ?', [$post->getId()], 'id DESC', $perPage, $offset);
 
         return $this->html([
             'post' => $post,
             'comments' => $comments,
+            'totalComments' => $totalComments,
+            'page' => $page,
+            'totalPages' => $totalPages,
+            'paginationAction' => 'post.detail',
+            'paginationParams' => ['id' => $post->getId()],
         ]);
     }
 

@@ -46,10 +46,33 @@ class HomeController extends BaseController
         if (!$this->user->isLoggedIn()) {
             return $this->html([], 'welcome');
         }
-        $posts = Post::getAll();
+
+        $perPage = 6;
+        $page = max(1, (int) ($request->get('page') ?? 1));
+        $search = trim((string) ($request->get('q') ?? ''));
+
+        $where = null;
+        $params = [];
+        if ($search !== '') {
+            $like = '%' . addcslashes($search, '%_\\') . '%';
+            $where = '(title LIKE ? OR description LIKE ? OR location LIKE ?)';
+            $params = [$like, $like, $like];
+        }
+
+        $totalPosts = Post::getCount($where, $params);
+        $totalPages = max(1, (int) ceil($totalPosts / $perPage));
+        $page = min($page, $totalPages);
+        $offset = ($page - 1) * $perPage;
+
+        $posts = Post::getAll($where, $params, 'id DESC', $perPage, $offset);
 
         return $this->html([
             'posts' => $posts,
+            'page' => $page,
+            'totalPages' => $totalPages,
+            'totalPosts' => $totalPosts,
+            'search' => $search,
+            'paginationAction' => 'home.index',
         ]);
     }
 
@@ -70,18 +93,43 @@ class HomeController extends BaseController
 
         $currentUserId = $this->getCurrentUserId();
         $friendIds = Friend::getFriendIds($currentUserId);
+        
+        $perPage = 6;
+        $page = max(1, (int) ($request->get('page') ?? 1));
+        $search = trim((string) ($request->get('q') ?? ''));
+        $totalPages = 1;
+        $totalPosts = 0;
 
         $friends = [];
         $posts = [];
         if (!empty($friendIds)) {
             $placeholders = implode(', ', array_fill(0, count($friendIds), '?'));
             $friends = User::getAll("id IN ($placeholders)", $friendIds, 'name ASC');
-            $posts = Post::getAll("user_id IN ($placeholders)", $friendIds, 'id DESC');
+
+            $where = "user_id IN ($placeholders)";
+            $params = $friendIds;
+            if ($search !== '') {
+                $like = '%' . addcslashes($search, '%_\\') . '%';
+                $where .= ' AND (title LIKE ? OR description LIKE ? OR location LIKE ?)';
+                array_push($params, $like, $like, $like);
+            }
+
+            $totalPosts = Post::getCount($where, $params);
+            $totalPages = max(1, (int) ceil($totalPosts / $perPage));
+            $page = min($page, $totalPages);
+            $offset = ($page - 1) * $perPage;
+
+            $posts = Post::getAll($where, $params, 'id DESC', $perPage, $offset);
         }
 
         return $this->html([
             'posts' => $posts,
             'friends' => $friends,
+            'page' => $page,
+            'totalPages' => $totalPages,
+            'totalPosts' => $totalPosts,
+            'search' => $search,
+            'paginationAction' => 'home.friends',
         ]);
     }
 
@@ -114,6 +162,8 @@ class HomeController extends BaseController
                 'shortName' => $u->getShortName(),
                 'initials' => $u->getInitials(),
                 'faculty' => $u->getFaculty() ?? '',
+                'profilePic' => $u->getProfilePicPath() ?? '',
+                'profileUrl' => $this->url('profile.show', ['id' => $u->getId()]),
                 'isFriend' => in_array((int) $u->getId(), $friendIds, true),
             ];
         }

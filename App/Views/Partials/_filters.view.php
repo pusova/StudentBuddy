@@ -63,8 +63,11 @@ natcasesort($locationsMap);
 
     <div class="filter-group">
         <h3>Faculty</h3>
-        <select id="facultyFilter" class="filter-control" disabled title="Doplní sa po pridaní používateľov">
-            <option value="">All (soon)</option>
+        <select id="facultyFilter" class="filter-control">
+            <option value="">All</option>
+            <?php foreach (\App\Models\User::FACULTIES as $fac) : ?>
+                <option value="<?= e($fac) ?>"><?= e($fac) ?></option>
+            <?php endforeach; ?>
         </select>
     </div>
 

@@ -19,6 +19,9 @@ class User extends Model
     protected ?string $profile_pic_path = null;
     protected ?string $socials = null;
     protected string $role = 'user';
+    public const FACULTIES = ['FRI', 'FEIT', 'FPEDAS', 'SjF', 'SvF', 'FBI'];
+    public const DORMS = ['Veľký Diel', 'Hliny'];
+    public const GENDERS = ['Žena', 'Muž', 'Iné'];
 
     public function getId(): ?int
     {
@@ -117,8 +120,31 @@ class User extends Model
         return $this->role === 'admin';
     }
 
+    public function getGender(): ?string
+    {
+        return $this->gender;
+    }
+    public function setGender(?string $gender): void
+    {
+        $this->gender = $gender;
+    }
+
+    public function getSocials(): ?string
+    {
+        return $this->socials;
+    }
+    public function setSocials(?string $socials): void
+    {
+        $this->socials = $socials;
+    }
+
     public function getInitials(): string
     {
         return mb_strtoupper(mb_substr($this->name, 0, 1) . mb_substr($this->surname, 0, 1));
+    }
+
+    public function hasProfilePicture(): bool
+    {
+        return !empty($this->profile_pic_path);
     }
 }

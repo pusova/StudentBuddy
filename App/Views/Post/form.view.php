@@ -9,8 +9,8 @@
         <h1 class="form-main-title"><?= $post->getId() ? 'Upraviť príspevok' : 'Nový príspevok' ?></h1>
 
         <?php if (!empty($errors)) : ?>
-            <div style="background:#fee2e2; color:#991b1b; padding:12px 16px; border-radius:6px; margin-bottom:16px;">
-                <ul style="margin-left:18px;">
+            <div class="alert alert-error">
+                <ul>
                     <?php foreach ($errors as $error) : ?>
                         <li><?= e($error) ?></li>
                     <?php endforeach; ?>
@@ -24,7 +24,7 @@
         ?>
         
 
-        <form method="post" action="<?= $link->url('post.save') ?>" class="post-form">
+        <form method="post" action="<?= $link->url('post.save') ?>" enctype="multipart/form-data" class="post-form">
 
             <!-- Skryté ID pre rozlíšenie editácie -->
             <input type="hidden" name="id" value="<?= $post->getId() ?>">
@@ -72,10 +72,28 @@
                 <input type="number" min="0" step="1" class="form-input" name="capacity" id="capacity" value="<?= e($post->getCapacity()) ?>">
             </div>
 
-            <!-- Cesta k fotke / Placeholder -->
+            <!-- Fotka príspevku -->
             <div class="form-group">
-                <label for="photo_path" class="form-label">URL obrázka (nepovinné)</label>
-                <input type="text" class="form-input" name="photo_path" id="photo_path" value="<?= e($post->getPhotoPath()) ?>">
+                <label for="photo" class="form-label">Fotka príspevku (nepovinné – pomer 16:9)</label>
+                <?php if ($post->getPhotoPath()) : ?>
+                    <div>
+                        <img src="<?= e($post->getPhotoPath()) ?>" alt="Aktuálna fotka" class="form-preview-img">
+                        <?php if ($post->getPhotoPath()) : ?>
+                        <div>
+                            <img src="<?= e($post->getPhotoPath()) ?>" alt="Aktuálna fotka" class="form-preview-img">
+                            <label class="checkbox-inline">
+                                <input type="checkbox" name="remove_photo" value="1">
+                                Odstrániť aktuálnu fotku
+                            </label>
+                        </div>
+                    <?php endif; ?>
+                    </div>
+                <?php endif; ?>
+                <div class="file-input-row">
+                    <input type="file" class="form-input" name="photo" id="photo" accept="image/*"
+                        data-ratio="1.7778" data-ratio-label="16:9">
+                    <button type="button" class="btn-clear-file is-hidden" title="Zrušiť výber súboru">×</button>
+                </div>
             </div>
 
             <!-- Cena -->

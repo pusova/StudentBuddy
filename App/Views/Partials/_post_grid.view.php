@@ -11,6 +11,7 @@ $identity = $user->getIdentity();
 $currentUserId = ($identity && method_exists($identity, 'getId')) ? (int) $identity->getId() : 0;
 $likedPostIds = $currentUserId ? Reaction::getUserPostIds($currentUserId) : [];
 $isAdmin = ($identity && method_exists($identity, 'isAdmin')) ? $identity->isAdmin() : false;
+$authorInitials = ($identity && method_exists($identity, 'getInitials')) ? $identity->getInitials() : '';
 ?>
 <div class="main">
     <div class="post-grid" id="postGrid">
@@ -18,7 +19,7 @@ $isAdmin = ($identity && method_exists($identity, 'isAdmin')) ? $identity->isAdm
             <?php foreach ($posts as $post) : ?>
                 <?php
                 $cat = $post->category();
-$categoryName = $cat ? $cat->getDisplayLabel() : '📌 PRÍSPEVOK';
+                $categoryName = $cat ? $cat->getDisplayLabel() : '📌 PRÍSPEVOK';
                 $priceValue = $post->getPrice() !== null ? (float) $post->getPrice() : -1;
                 $dateTimestamp = $post->getDatePlanned() ? (strtotime($post->getDatePlanned()) ?: 0) : 0;
                 $dateOnly = $dateTimestamp ? date('Y-m-d', $dateTimestamp) : '';
@@ -36,6 +37,7 @@ $categoryName = $cat ? $cat->getDisplayLabel() : '📌 PRÍSPEVOK';
                     class="post"
                     data-category="<?= (int) $post->getCategoryId() ?>"
                     data-location="<?= e(mb_strtolower(trim($post->getLocation()))) ?>"
+                    data-faculty="<?= e($author ? ($author->getFaculty() ?? '') : '') ?>"
                     data-price="<?= $priceValue ?>"
                     data-date="<?= e($dateOnly) ?>"
                     data-timestamp="<?= $dateTimestamp ?>"
@@ -102,10 +104,18 @@ $categoryName = $cat ? $cat->getDisplayLabel() : '📌 PRÍSPEVOK';
                     </a>
 
                     <div class="post-footer">
-                        <div class="author-info">
-                            <div class="author-profile-pic"><?= $author->getInitials() ?></div>
-                            <span class="author-name"><?= e($authorName) ?></span>
-                        </div>
+                        <a href="<?= $link->url('profile.show', ['id' => $post->getUserId()]) ?>" class="author-link">
+                            <div class="author-info">
+                                <div class="author-profile-pic">
+                                    <?php if ($author && $author->getProfilePicPath()) : ?>
+                                        <img src="<?= e($author->getProfilePicPath()) ?>" alt="Autor" class="avatar-img">
+                                    <?php else : ?>
+                                        <?= e($authorInitials) ?>
+                                    <?php endif; ?>
+                                </div>
+                                <span class="author-name"><?= e($authorName) ?></span>
+                            </div>
+                        </a>
                         <div class="price-tag">
                             <?= $post->getPrice() !== null ? e((string) $post->getPrice()) . ' €' : '-' ?>
                         </div>
@@ -117,7 +127,8 @@ $categoryName = $cat ? $cat->getDisplayLabel() : '📌 PRÍSPEVOK';
         <?php endif; ?>
     </div>
 
-    <p class="no-match-message" id="noMatchMessage" style="display: none;">
+    <p class="no-match-message is-hidden" id="noMatchMessage">
         Žiadne príspevky nezodpovedajú zvoleným filtrom.
     </p>
+    <?php require __DIR__ . '/_pagination.view.php'; ?>
 </div>

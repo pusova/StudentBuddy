@@ -1,7 +1,4 @@
 document.addEventListener('DOMContentLoaded', () => {
-    const postGrid = document.getElementById('postGrid');
-    const filtersPanel = document.getElementById('filtersPanel');
-
     // 1. AJAX prepínanie obľúbených príspevkov (🤍 / ❤️)
     document.addEventListener('click', async (e) => {
         const favBtn = e.target.closest('.favourite[data-post-id]');
@@ -34,12 +31,11 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // 2. AJAX pridanie / odobranie priateľa (na Friends aj v Detaile príspevku)
+    // 2. AJAX pridanie / odobranie priateľa (Friends, Detail aj Profil)
     document.addEventListener('click', async (e) => {
         const friendBtn = e.target.closest('.js-toggle-friend[data-user-id]');
         if (!friendBtn) return;
 
-        // Zabráni kliknutiu na .friend-item filter, keď klikáš na ×
         e.stopPropagation();
 
         const url = friendBtn.dataset.friendUrl;
@@ -56,14 +52,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 body: formData,
                 headers: { 'X-Requested-With': 'XMLHttpRequest' },
             });
-            if (!response.ok) throw new Error('HTTP ' + response.status);
+            if (!response.ok) {
+                throw new Error('HTTP ' + response.status);
+            }
             const data = await response.json();
 
             if (document.getElementById('friendSearchInput')) {
-                // Na stránke Friends obnovíme zoznam priateľov a ich príspevky
                 window.location.reload();
             } else {
-                // Na detaile príspevku len prepneme text tlačidla
                 friendBtn.textContent = data.isFriend ? '✓ Priateľ' : '+ Pridať priateľa';
                 friendBtn.disabled = false;
             }
@@ -73,7 +69,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // 3. AJAX vyhľadávanie spolužiakov na stránke Friends (max 8 výsledkov)
+    // 3. AJAX vyhľadávanie spolužiakov na stránke Friends
     const friendSearchInput = document.getElementById('friendSearchInput');
     const friendSearchResults = document.getElementById('friendSearchResults');
     if (friendSearchInput && friendSearchResults) {
@@ -102,13 +98,27 @@ document.addEventListener('DOMContentLoaded', () => {
                         const li = document.createElement('li');
                         li.className = 'friend-item';
 
+                        const link = document.createElement('a');
+                        link.href = u.profileUrl;
+                        link.className = 'author-link friend-profile-link';
+
                         const pic = document.createElement('div');
                         pic.className = 'author-profile-pic';
-                        pic.textContent = u.initials;
+                        if (u.profilePic) {
+                            const img = document.createElement('img');
+                            img.src = u.profilePic;
+                            img.alt = u.shortName;
+                            img.className = 'avatar-img';
+                            pic.appendChild(img);
+                        } else {
+                            pic.textContent = u.initials;
+                        }
 
                         const name = document.createElement('span');
                         name.className = 'author-name';
                         name.textContent = u.faculty ? `${u.shortName} • ${u.faculty}` : u.shortName;
+
+                        link.append(pic, name);
 
                         const btn = document.createElement('button');
                         btn.type = 'button';
@@ -117,7 +127,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         btn.dataset.userId = String(u.id);
                         btn.textContent = u.isFriend ? '✓ Priateľ' : '+ Pridať';
 
-                        li.append(pic, name, btn);
+                        li.append(link, btn);
                         friendSearchResults.appendChild(li);
                     });
                 } catch (err) {
@@ -127,7 +137,130 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Ak nie sme na stránke s feedom/filtrami (napr. detail alebo formulár), skript bezpečne skončí
+    // Kontrola pomeru strán obrázka + tlačidlo × na zrušenie výberu
+    document.querySelectorAll('input[type="file"][data-ratio]').forEach((fileInput) => {
+        const clearBtn = fileInput.closest('.file-input-row')?.querySelector('.btn-clear-file');
+
+        clearBtn?.addEventListener('click', () => {
+            fileInput.value = '';
+            fileInput.setCustomValidity('');
+            clearBtn.classList.add('is-hidden');
+        });
+
+        fileInput.addEventListener('change', () => {
+            fileInput.setCustomValidity('');
+            const file = fileInput.files?.[0];
+            clearBtn?.classList.toggle('is-hidden', !file);
+
+            if (!file || !file.type.startsWith('image/')) return;
+
+            const expectedRatio = parseFloat(fileInput.dataset.ratio);
+            const label = fileInput.dataset.ratioLabel || '';
+            const url = URL.createObjectURL(file);
+            const img = new Image();
+
+            img.onload = () => {
+                URL.revokeObjectURL(url);
+                const actualRatio = img.naturalWidth / img.naturalHeight;
+                if (Math.abs(actualRatio - expectedRatio) / expectedRatio > 0.05) {
+                    fileInput.setCustomValidity(`Obrázok musí mať pomer strán ${label}.`);
+                    fileInput.reportValidity();
+                }
+            };
+            img.src = url;
+        });
+    });
+
+    // Notifikácie: skrytie prečítaných + vynulovanie čísla po otvorení zvončeka
+    const notifDropdown = document.querySelector('.notif-dropdown');
+    if (notifDropdown) {
+        const userId = notifDropdown.dataset.userId || '0';
+        const storageKey = `sb_read_notifs_${userId}`;
+        const seenKey = `sb_seen_notif_id_${userId}`;
+        const notifItems = Array.from(notifDropdown.querySelectorAll('.notif-item'));
+        const notifCountEl = notifDropdown.querySelector('.notif-count');
+        const notifEmptyEl = notifDropdown.querySelector('.notif-empty');
+        const markAllBtn = notifDropdown.querySelector('.notif-mark-all-btn');
+
+        const getReadIds = () => {
+            try {
+                return JSON.parse(localStorage.getItem(storageKey) || '[]');
+            } catch {
+                return [];
+            }
+        };
+
+        const saveReadIds = (ids) => {
+            localStorage.setItem(storageKey, JSON.stringify([...new Set(ids)]));
+        };
+
+        const refreshNotifsUI = () => {
+            const readIds = getReadIds();
+            const seenId = parseInt(localStorage.getItem(seenKey) || '0', 10);
+            let visibleCount = 0;
+            let unseenBadgeCount = 0;
+
+            notifItems.forEach((item) => {
+                const id = item.dataset.notifId || '0';
+                const isDismissed = readIds.includes(id);
+                item.classList.toggle('is-hidden', isDismissed);
+                if (!isDismissed) {
+                    visibleCount++;
+                    if (parseInt(id, 10) > seenId) {
+                        unseenBadgeCount++;
+                    }
+                }
+            });
+
+            if (notifCountEl) {
+                notifCountEl.textContent = String(unseenBadgeCount);
+                notifCountEl.classList.toggle('is-hidden', unseenBadgeCount === 0);
+            }
+            markAllBtn?.classList.toggle('is-hidden', visibleCount === 0);
+            notifEmptyEl?.classList.toggle('is-hidden', visibleCount > 0);
+        };
+
+        notifDropdown.addEventListener('toggle', () => {
+            if (notifDropdown.open && notifItems.length > 0) {
+                const maxId = Math.max(...notifItems.map((el) => parseInt(el.dataset.notifId || '0', 10)));
+                localStorage.setItem(seenKey, String(maxId));
+                refreshNotifsUI();
+            }
+        });
+
+        notifItems.forEach((item) => {
+            const id = item.dataset.notifId;
+            item.querySelector('.notif-item-link')?.addEventListener('click', () => {
+                const ids = getReadIds();
+                ids.push(id);
+                saveReadIds(ids);
+            });
+
+            item.querySelector('.notif-dismiss-btn')?.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                const ids = getReadIds();
+                ids.push(id);
+                saveReadIds(ids);
+                refreshNotifsUI();
+            });
+        });
+
+        markAllBtn?.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const ids = getReadIds();
+            notifItems.forEach((item) => ids.push(item.dataset.notifId));
+            saveReadIds(ids);
+            refreshNotifsUI();
+        });
+
+        refreshNotifsUI();
+    }
+
+    // 4. Filtre a triedenie (len na stránkach s #postGrid a #filtersPanel)
+    const postGrid = document.getElementById('postGrid');
+    const filtersPanel = document.getElementById('filtersPanel');
     if (!postGrid || !filtersPanel) {
         return;
     }
@@ -138,6 +271,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const catCheckboxes = Array.from(document.querySelectorAll('.filter-category'));
     const locAllCheckbox = document.querySelector('.filter-location-all');
     const locCheckboxes = Array.from(document.querySelectorAll('.filter-location'));
+    const facultyFilter = document.getElementById('facultyFilter');
     const maxPriceInput = document.getElementById('maxPriceFilter');
     const dateFromInput = document.getElementById('dateFromFilter');
     const availableOnlyCheckbox = document.getElementById('availableOnlyFilter');
@@ -145,24 +279,25 @@ document.addEventListener('DOMContentLoaded', () => {
     const sortSelect = document.getElementById('sort');
     const resultsCounter = document.getElementById('resultsCounter');
     const noMatchMessage = document.getElementById('noMatchMessage');
-    const friendItems = Array.from(document.querySelectorAll('.friend-item[data-user-id]'));
     const activeFiltersContainer = document.getElementById('activeFilters');
+    const friendItems = Array.from(document.querySelectorAll('.friend-item[data-user-id]'));
 
     let selectedFriendId = null;
 
-    // Zobrazenie / skrytie bočného panela filtrov
+    const toNumber = (val, fallback) => {
+        const num = Number(val);
+        return Number.isFinite(num) ? num : fallback;
+    };
+
     const setFiltersVisible = (visible) => {
-        filtersPanel.style.display = visible ? '' : 'none';
-        if (showFiltersBtn) {
-            showFiltersBtn.style.display = visible ? 'none' : 'inline-flex';
-        }
+        filtersPanel.classList.toggle('is-hidden', !visible);
+        showFiltersBtn?.classList.toggle('is-hidden', visible);
     };
 
     setFiltersVisible(true);
     hideFiltersBtn?.addEventListener('click', () => setFiltersVisible(false));
     showFiltersBtn?.addEventListener('click', () => setFiltersVisible(true));
 
-    // Synchronizácia "All" checkboxu s konkrétnymi checkboxmi
     const bindGroupAll = (allBox, itemBoxes) => {
         if (!allBox) return;
 
@@ -185,9 +320,7 @@ document.addEventListener('DOMContentLoaded', () => {
     bindGroupAll(catAllCheckbox, catCheckboxes);
     bindGroupAll(locAllCheckbox, locCheckboxes);
 
-    // Filtrovanie kliknutím na kamaráta (aktívne len na stránke Friends)
     friendItems.forEach((item) => {
-        item.style.cursor = 'pointer';
         item.addEventListener('click', () => {
             const clickedId = item.dataset.userId;
             if (selectedFriendId === clickedId) {
@@ -225,7 +358,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
         let hasAnyFilter = false;
 
-        // Kategórie
         catCheckboxes.forEach((cb) => {
             if (!cb.checked) return;
             hasAnyFilter = true;
@@ -239,7 +371,6 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         });
 
-        // Lokality (Žilina, Veľký Diel, Hliny, FPEDAS...)
         locCheckboxes.forEach((cb) => {
             if (!cb.checked) return;
             hasAnyFilter = true;
@@ -253,7 +384,14 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         });
 
-        // Max cena
+        if (facultyFilter && facultyFilter.value !== '') {
+            hasAnyFilter = true;
+            addTag(`Fakulta: ${facultyFilter.value}`, () => {
+                facultyFilter.value = '';
+                applyFiltersAndSort();
+            });
+        }
+
         if (maxPriceInput && maxPriceInput.value !== '') {
             hasAnyFilter = true;
             addTag(`Max: ${maxPriceInput.value} €`, () => {
@@ -262,7 +400,6 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
 
-        // Dátum od
         if (dateFromInput && dateFromInput.value !== '') {
             hasAnyFilter = true;
             addTag(`Od: ${dateFromInput.value}`, () => {
@@ -271,7 +408,6 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
 
-        // Available Only
         if (availableOnlyCheckbox && availableOnlyCheckbox.checked) {
             hasAnyFilter = true;
             addTag('Available Only', () => {
@@ -280,7 +416,6 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
 
-        // Vybraný kamarát (na stránke Friends)
         if (selectedFriendId !== null) {
             hasAnyFilter = true;
             const activeFriend = friendItems.find((el) => el.dataset.userId === selectedFriendId);
@@ -292,13 +427,11 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
 
-        // Ak nie je aktívny žiadny konkrétny filter
         if (!hasAnyFilter) {
             addTag('Všetko');
         }
     };
 
-    // Hlavná funkcia pre filtrovanie a triedenie
     const applyFiltersAndSort = () => {
         const posts = Array.from(postGrid.querySelectorAll('.post'));
 
@@ -310,14 +443,13 @@ document.addEventListener('DOMContentLoaded', () => {
             .filter((cb) => cb.checked)
             .map((cb) => cb.value.trim().toLowerCase());
 
+        const selectedFaculty = facultyFilter ? facultyFilter.value.trim() : '';
         const maxPrice = maxPriceInput && maxPriceInput.value !== ''
             ? parseFloat(maxPriceInput.value)
             : null;
-
         const dateFrom = dateFromInput && dateFromInput.value !== ''
             ? dateFromInput.value
             : null;
-
         const availableOnly = availableOnlyCheckbox ? availableOnlyCheckbox.checked : false;
 
         let visibleCount = 0;
@@ -325,9 +457,10 @@ document.addEventListener('DOMContentLoaded', () => {
         posts.forEach((post) => {
             const postCat = post.dataset.category || '';
             const postLoc = (post.dataset.location || '').trim().toLowerCase();
-            const postPrice = parseFloat(post.dataset.price ?? '-1');
+            const postFaculty = (post.dataset.faculty || '').trim();
+            const postPrice = toNumber(post.dataset.price, -1);
             const postDate = post.dataset.date || '';
-            const postCapacity = parseInt(post.dataset.capacity ?? '0', 10);
+            const postCapacity = toNumber(post.dataset.capacity, 0);
             const postUserId = post.dataset.userId || '';
 
             let matches = true;
@@ -335,7 +468,10 @@ document.addEventListener('DOMContentLoaded', () => {
             if (activeCategories.length > 0 && !activeCategories.includes(postCat)) {
                 matches = false;
             }
-            if (activeLocations.length > 0 && !activeLocations.some((loc) => postLoc.includes(loc))) {
+            if (activeLocations.length > 0 && !activeLocations.includes(postLoc)) {
+                matches = false;
+            }
+            if (selectedFaculty !== '' && postFaculty !== selectedFaculty) {
                 matches = false;
             }
             if (maxPrice !== null && (postPrice < 0 || postPrice > maxPrice)) {
@@ -351,15 +487,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 matches = false;
             }
 
-            post.style.display = matches ? '' : 'none';
+            post.classList.toggle('is-hidden', !matches);
             if (matches) visibleCount++;
         });
-
-        // Triedenie kariet
-        const toNumber = (val, fallback) => {
-            const num = Number(val);
-            return Number.isFinite(num) ? num : fallback;
-        };
 
         const sortMode = sortSelect ? sortSelect.value : 'newest';
         posts.sort((a, b) => {
@@ -369,27 +499,33 @@ document.addEventListener('DOMContentLoaded', () => {
             const priceB = toNumber(b.dataset.price, -1);
 
             if (sortMode === 'oldest') return tsA - tsB;
-            if (sortMode === 'price-asc') {
-                return priceA - priceB;
-            }
-            if (sortMode === 'price-desc') {
-                return priceB - priceA;
-            }
-            return tsB - tsA; // newest
+            if (sortMode === 'price-asc') return priceA - priceB;
+            if (sortMode === 'price-desc') return priceB - priceA;
+            return tsB - tsA;
         });
 
         posts.forEach((post) => postGrid.appendChild(post));
 
+        const hasClientFilter =
+            activeCategories.length > 0 ||
+            activeLocations.length > 0 ||
+            selectedFaculty !== '' ||
+            maxPrice !== null ||
+            dateFrom !== null ||
+            availableOnly;
+
         if (resultsCounter) {
-            resultsCounter.textContent = `Zobrazené: ${visibleCount}`;
+            const total = resultsCounter.dataset.total;
+            resultsCounter.textContent = (!hasClientFilter && total)
+                ? `Na strane: ${visibleCount} (celkom: ${total})`
+                : `Zhodných na strane: ${visibleCount}`;
         }
-        if (noMatchMessage) {
-            noMatchMessage.style.display = visibleCount === 0 ? 'block' : 'none';
-        }
+        noMatchMessage?.classList.toggle('is-hidden', visibleCount > 0);
+        document.querySelector('.pagination')?.classList.toggle('is-hidden', visibleCount === 0);
         renderActiveFilters();
     };
 
-    // Ostatné event listenery
+    facultyFilter?.addEventListener('change', applyFiltersAndSort);
     maxPriceInput?.addEventListener('input', applyFiltersAndSort);
     dateFromInput?.addEventListener('change', applyFiltersAndSort);
     availableOnlyCheckbox?.addEventListener('change', applyFiltersAndSort);
@@ -402,6 +538,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (locAllCheckbox) locAllCheckbox.checked = true;
         locCheckboxes.forEach((cb) => { cb.checked = false; });
 
+        if (facultyFilter) facultyFilter.value = '';
         if (maxPriceInput) maxPriceInput.value = '';
         if (dateFromInput) dateFromInput.value = '';
         if (availableOnlyCheckbox) availableOnlyCheckbox.checked = false;
@@ -413,6 +550,5 @@ document.addEventListener('DOMContentLoaded', () => {
         applyFiltersAndSort();
     });
 
-    // Počiatočné spočítanie a zoradenie
     applyFiltersAndSort();
 });

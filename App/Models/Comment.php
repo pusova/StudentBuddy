@@ -23,6 +23,44 @@ class Comment extends Model
         return Post::getOne($this->post_id);
     }
 
+    public static function getRecentForPostOwner(int $userId): array
+    {
+        if ($userId <= 0) {
+            return [];
+        }
+
+        $myPosts = Post::getAll('user_id = ?', [$userId]);
+        if (empty($myPosts)) {
+            return [];
+        }
+
+        $postsMap = [];
+        foreach ($myPosts as $post) {
+            $postsMap[$post->getId()] = $post;
+        }
+
+        $postIds = array_keys($postsMap);
+        $placeholders = implode(', ', array_fill(0, count($postIds), '?'));
+
+        $comments = self::getAll(
+            "post_id IN ($placeholders) AND user_id <> ?",
+            [...$postIds, $userId],
+            'id DESC',
+            15
+        );
+
+        $result = [];
+        foreach ($comments as $comment) {
+            $result[] = [
+                'comment' => $comment,
+                'post' => $postsMap[$comment->getPostId()],
+                'author' => $comment->author(),
+            ];
+        }
+
+        return $result;
+    }
+
     public function author(): ?User
     {
         return $this->user_id ? User::getOne($this->user_id) : null;
