@@ -81,6 +81,9 @@ $notifications = $headerUser
                         </summary>
 
                         <div class="dropdown-content">
+                            <?php if ($headerUser && $headerUser->isAdmin()) : ?>
+                                <a href="<?= $link->url('admin.index') ?>">Admin panel</a>
+                            <?php endif; ?>
                             <a href="<?= $link->url('profile.index') ?>">Môj profil</a>
                             <a href="<?= $link->url('post.myposts') ?>">Moje príspevky</a>
                             <a href="<?= $link->url('auth.logout') ?>">Odhlásiť sa</a>

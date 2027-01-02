@@ -1490,3 +1490,113 @@ label.comment-dropdown-item {
 .btn-clear-file:hover {
     background-color: #fee2e2;
 }
+
+.report-dropdown-menu {
+    min-width: 240px;
+    padding: 10px;
+}
+
+.report-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.admin-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 1rem;
+}
+
+.admin-stat-card {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: 0.5rem;
+    padding: 1rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+}
+
+.admin-stat-num {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--text-strong);
+}
+
+.admin-stat-label {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+}
+
+.admin-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.admin-table-wrap {
+    overflow-x: auto;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: 0.5rem;
+}
+
+.admin-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+}
+
+.admin-table th,
+.admin-table td {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--border-color);
+    text-align: left;
+    vertical-align: middle;
+    overflow-wrap: normal;
+    word-break: normal;
+}
+
+.admin-table th,
+.admin-table td:first-child,
+.admin-actions-cell {
+    white-space: nowrap;
+}
+
+.admin-table td:nth-child(3),
+.admin-table td:nth-child(4) {
+    max-width: 300px; 
+    overflow-wrap: break-word;
+    word-wrap: break-word;
+}
+
+.admin-table th {
+    background-color: var(--bg-muted);
+    font-weight: 600;
+    color: var(--text-strong);
+}
+
+.admin-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.admin-actions-cell {
+    white-space: nowrap;
+}
+
+.admin-actions-cell form {
+    display: inline-block;
+    margin-right: 0.35rem;
+}
+
+.post-dropdown-menu .report-form .btn-save {
+    background-color: var(--danger);
+    color: #ffffff;
+    text-align: center;
+    padding: 8px 14px;
+    border-radius: 6px;
+}
+
+.post-dropdown-menu .report-form .btn-save:hover {
+    background-color: #b91c1c;
+}

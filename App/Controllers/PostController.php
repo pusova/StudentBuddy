@@ -7,6 +7,7 @@ use App\Models\Post;
 use App\Models\User;
 use App\Models\Reaction;
 use App\Models\Category;
+use App\Models\Report;
 use App\Support\ImageUploader;
 use Framework\Core\BaseController;
 use Framework\Http\HttpException;
@@ -325,5 +326,34 @@ class PostController extends BaseController
         $comment->delete();
 
         return $this->redirect($this->url('post.detail', ['id' => $postId]));
+    }
+
+    public function report(Request $request): Response
+    {
+        if (!$request->isPost()) {
+            throw new HttpException(405, 'Povolená je iba POST požiadavka.');
+        }
+
+        $post = $this->findPost($request);
+        $currentUser = $this->getCurrentUser();
+
+        if ($post->getUserId() === $currentUser->getId()) {
+            throw new HttpException(400, 'Nemôžeš nahlásiť vlastný príspevok.');
+        }
+
+        $reason = trim((string) $request->post('reason'));
+        if ($reason === '' || mb_strlen($reason) > 500) {
+            return $this->redirect($this->url('post.detail', ['id' => $post->getId(), 'reported' => 0]));
+        }
+
+        $report = new Report();
+        $report->setUserId($currentUser->getId());
+        $report->setReportedPostId($post->getId());
+        $report->setReportedUserId($post->getUserId());
+        $report->setReason($reason);
+        $report->setStatus('pending');
+        $report->save();
+
+        return $this->redirect($this->url('post.detail', ['id' => $post->getId(), 'reported' => 1]));
     }
 }

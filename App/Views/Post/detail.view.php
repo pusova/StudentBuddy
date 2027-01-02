@@ -28,11 +28,30 @@ $canEditPost = ($currentUserId === $post->getUserId()) || $isAdmin;
 ?>
 
 <div class="post-detail-wrapper">
+    <?php if (isset($_GET['reported']) && $_GET['reported'] === '1') : ?>
+        <div class="alert alert-success">Príspevok bol nahlásený administrátorovi.</div>
+    <?php elseif (isset($_GET['reported']) && $_GET['reported'] === '0') : ?>
+        <div class="alert alert-error">Zadaj platný dôvod nahlásenia (1 – 500 znakov).</div>
+    <?php endif; ?>
     <article class="post-detail-card">
         <div class="post-detail-header">
-            <span class="category-badge"><?= $categoryLabel ?></span>
-            <?php if ($canEditPost) : ?>
-                <div class="post-detail-actions">
+    <span class="category-badge"><?= $categoryLabel ?></span>
+            
+            <div class="post-detail-actions">
+                <?php if ($post->getUserId() !== $currentUserId) : ?>
+                    <details class="post-menu-details">
+                        <summary class="icon-button" title="Nahlásiť príspevok">🚩</summary>
+                        <div class="post-dropdown-menu report-dropdown-menu">
+                            <form method="post" action="<?= $link->url('post.report') ?>" class="report-form">
+                                <input type="hidden" name="id" value="<?= (int) $post->getId() ?>">
+                                <textarea name="reason" class="filter-control" rows="3" maxlength="500"
+                                        placeholder="Dôvod nahlásenia..." required></textarea>
+                                <button type="submit" class="btn-save">Nahlásiť</button>
+                            </form>
+                        </div>
+                    </details>
+                <?php endif; ?>
+                <?php if ($canEditPost) : ?>
                     <details class="post-menu-details">
                         <summary class="icon-button">⋮</summary>
                         <div class="post-dropdown-menu">
@@ -47,8 +66,8 @@ $canEditPost = ($currentUserId === $post->getUserId()) || $isAdmin;
                             </form>
                         </div>
                     </details>
-                </div>
-            <?php endif; ?>
+                <?php endif; ?>
+            </div>
         </div>
 
         <div class="post-detail-image-container">
